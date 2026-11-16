@@ -1057,7 +1057,9 @@ html:not([data-theme='paper']) .hw-ios-edit-capsule {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background: var(--bg, #0c0e12);
+  /* The card is the surface — a second filled, rounded box inside it read as a box in a
+     box (and a dark patch on dark themes). Panes keep --notes-surface. */
+  background: transparent;
   border-radius: 12px;
 }
 .hw-notes-muted {
@@ -1124,14 +1126,6 @@ html:not([data-theme='paper']) .hw-ios-edit-capsule {
 .hw-notes-empty-cta:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-.hw-notes-empty-cta kbd {
-  font-size: 10px;
-  opacity: 0.85;
-  font-weight: 500;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: color-mix(in srgb, #000 22%, transparent);
 }
 .hw-notes-shell {
   flex: 1;

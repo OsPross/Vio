@@ -494,7 +494,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
           <p className="hw-notes-empty-title">{t('widgets.ui.notes.empty')}</p>
           <button type="button" className="hw-notes-empty-cta" onClick={() => void addNote()}>
             {t('widgets.ui.notes.newNote')}
-            <kbd>Ctrl+N</kbd>
           </button>
         </div>
       ) : (
