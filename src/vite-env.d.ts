@@ -211,6 +211,9 @@ declare global {
         ruleHosts: number;
         ready?: boolean;
         networkActive?: boolean;
+        /** An enabled adblocker extension took over network filtering. */
+        extensionWebRequestPriority?: boolean;
+        extensionWebRequestOwner?: string;
         lists?: {
           id: string;
           name: string;

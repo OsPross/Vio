@@ -388,3 +388,11 @@
 .ext-menu-row .icon-btn.on {
   color: var(--accent);
 }
+
+/* Network filtering handed to an adblocker extension (shield + settings). */
+.adblock-owner-note {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--fg-2);
+}

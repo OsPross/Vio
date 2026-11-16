@@ -345,11 +345,11 @@ function looksLikeAdblocker(rec) {
 function syncAdblockForExtensions() {
   try {
     const adblock = require('./adblock-plus.cjs');
-    const need = records.some(
+    const owner = records.find(
       (r) => r.enabled && wantsChromeWebRequest(r) && looksLikeAdblocker(r),
     );
     if (typeof adblock.setExtensionWebRequestPriority === 'function') {
-      adblock.setExtensionWebRequestPriority(need);
+      adblock.setExtensionWebRequestPriority(Boolean(owner), owner ? owner.name || owner.id : '');
     }
   } catch (err) {
     console.warn('[ext] adblock sync', err && err.message);

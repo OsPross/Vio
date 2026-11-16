@@ -89,6 +89,8 @@ export function AdblockSection() {
   const [blockedCount, setBlockedCount] = useState(0);
   const [updating, setUpdating] = useState(false);
   const [exceptionDraft, setExceptionDraft] = useState('');
+  /** Extension that took over network filtering (Ghostery network is paused). */
+  const [extOwner, setExtOwner] = useState<string | null>(null);
 
   const refreshStatus = useCallback(() => {
     void window.shell?.adblockStatus?.().then((st) => {
@@ -96,6 +98,7 @@ export function AdblockSection() {
       if (typeof st.blockedToday === 'number') setBlockedToday(st.blockedToday);
       if (typeof st.blockedCount === 'number') setBlockedCount(st.blockedCount);
       if (Array.isArray(st.lists)) setLists(st.lists as ListRow[]);
+      setExtOwner(st.extensionWebRequestPriority ? st.extensionWebRequestOwner || '' : null);
     });
     void window.shell?.adblockConfig?.().then((st) => {
       if (!st) return;
@@ -169,6 +172,13 @@ export function AdblockSection() {
   return (
     <div className="settings-stack">
       <SettingsGroup title={t('settings.adblock.blocking')}>
+        {extOwner !== null && (
+          <p className="adblock-owner-note" role="status">
+            {extOwner
+              ? t('settings.adblock.extensionOwns', { name: extOwner })
+              : t('settings.adblock.extensionOwnsGeneric')}
+          </p>
+        )}
         <Toggle
           label={t('settings.adblock.enable')}
           on={settings.adblockEnabled}

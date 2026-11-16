@@ -340,7 +340,9 @@
       "clearStats": "Wyczyść statystyki",
       "advanced": "Zaawansowane",
       "customRules": "Własne reguły filtrów",
-      "customRulesSummary": "Składnia EasyList — jedna reguła na linię"
+      "customRulesSummary": "Składnia EasyList — jedna reguła na linię",
+      "extensionOwns": "Blokowanie reklam w sieci obsługuje teraz rozszerzenie {{name}}.",
+      "extensionOwnsGeneric": "Blokowanie reklam w sieci obsługuje teraz zainstalowane rozszerzenie."
     },
     "home": {
       "texts": "Teksty",
@@ -721,7 +723,9 @@
     "soulLabel": "Soul — {{state}}",
     "soulLabelWithText": "Soul — {{state}}: {{text}}",
     "soulStop": "Zatrzymaj Soul",
-    "soulClosePanel": "Zamknij panel Soul"
+    "soulClosePanel": "Zamknij panel Soul",
+    "shieldExtensionOwns": "Reklamy blokuje teraz rozszerzenie {{name}}.",
+    "shieldExtensionOwnsGeneric": "Reklamy blokuje teraz zainstalowane rozszerzenie."
   },
   "sidebar": {
     "navGroup": "Nawigacja",

@@ -1011,6 +1011,8 @@ function cryptoHash(s) {
 
 /** When true, Ghostery releases session.webRequest so chrome.webRequest extensions can own it. */
 let extensionWebRequestPriority = false;
+/** Name of the extension that owns network filtering while the priority is on. */
+let extensionWebRequestOwner = '';
 
 function ghosteryBlockingWanted() {
   if (extensionWebRequestPriority) return false;
@@ -1022,8 +1024,13 @@ function ghosteryBlockingWanted() {
  * Cosmetic filters stay available via getPageScript / getCosmeticCss when engine is loaded.
  * @param {boolean} active
  */
-function setExtensionWebRequestPriority(active) {
+/**
+ * @param {boolean} active
+ * @param {string} [ownerName] extension that took over network filtering (shown in UI)
+ */
+function setExtensionWebRequestPriority(active, ownerName) {
   const next = Boolean(active);
+  extensionWebRequestOwner = next ? String(ownerName || '') : '';
   if (extensionWebRequestPriority === next) return getStatus();
   extensionWebRequestPriority = next;
   console.log('[adblock+] extension webRequest priority', next ? 'ON (Ghostery network off)' : 'OFF');
@@ -1420,6 +1427,7 @@ function getStatus() {
     lists: getListsStatus(),
     builtinExceptions: getBuiltinExceptions(),
     extensionWebRequestPriority,
+    extensionWebRequestOwner,
     networkActive: ghosteryBlockingWanted(),
   };
 }

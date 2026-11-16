@@ -340,7 +340,9 @@
       "clearStats": "Clear statistics",
       "advanced": "Advanced",
       "customRules": "Custom filter rules",
-      "customRulesSummary": "EasyList syntax — one rule per line"
+      "customRulesSummary": "EasyList syntax — one rule per line",
+      "extensionOwns": "Network ad blocking is handled by the {{name}} extension right now.",
+      "extensionOwnsGeneric": "Network ad blocking is handled by an installed extension right now."
     },
     "home": {
       "texts": "Text",
@@ -721,7 +723,9 @@
     "soulLabel": "Soul — {{state}}",
     "soulLabelWithText": "Soul — {{state}}: {{text}}",
     "soulStop": "Stop Soul",
-    "soulClosePanel": "Close Soul panel"
+    "soulClosePanel": "Close Soul panel",
+    "shieldExtensionOwns": "Ads are blocked by {{name}} right now.",
+    "shieldExtensionOwnsGeneric": "Ads are blocked by an installed extension right now."
   },
   "sidebar": {
     "navGroup": "Navigation",

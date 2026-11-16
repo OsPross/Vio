@@ -40,6 +40,18 @@ export function ShieldPanel({
     host = pageUrl;
   }
 
+  /** Extension that took over network filtering — say so instead of silent zeros. */
+  const [extOwner, setExtOwner] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    void window.shell
+      ?.adblockStatus?.()
+      .then((st) =>
+        setExtOwner(st?.extensionWebRequestPriority ? st.extensionWebRequestOwner || '' : null),
+      )
+      .catch(() => setExtOwner(null));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     setDetailsOpen(false);
@@ -114,6 +126,14 @@ export function ShieldPanel({
               />
               <span>{t('chrome.shieldForPage')}</span>
             </label>
+
+            {extOwner !== null && (
+              <p className="adblock-owner-note" role="status">
+                {extOwner
+                  ? t('chrome.shieldExtensionOwns', { name: extOwner })
+                  : t('chrome.shieldExtensionOwnsGeneric')}
+              </p>
+            )}
 
             <div className="shield-panel-stats shield-panel-stats-quiet">
               <div>
