@@ -361,7 +361,6 @@ function installRequestGate(b) {
         callback({});
         return;
       }
-      const sourceUrl = resolveSourceUrl(details);
       const request = Request.fromRawDetails({
         _originalRequestDetails: details,
         requestId: `${details.id}`,
@@ -639,6 +638,43 @@ function engineCachePath() {
   return path.join(cacheDir(), 'engine.bin');
 }
 
+/** Rules baked into engine.bin (allowlist + custom), so boot can skip engine.update(). */
+function engineRulesPath() {
+  return path.join(cacheDir(), 'engine.rules.json');
+}
+
+function customRulesText() {
+  return (config.customRules || [])
+    .map((r) => String(r || '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function currentRulesSnapshot() {
+  return { allow: buildAllowlistRules(), custom: customRulesText() };
+}
+
+function readRulesSidecar() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(engineRulesPath(), 'utf8'));
+    if (raw && Array.isArray(raw.allow) && typeof raw.custom === 'string') return raw;
+  } catch {
+    /* missing / old cache */
+  }
+  return null;
+}
+
+let cacheSaveTimer = null;
+/** Re-serialize later (off the boot path) after rules had to be re-applied on load. */
+function scheduleEngineCacheSave(ms = 30_000) {
+  if (cacheSaveTimer) clearTimeout(cacheSaveTimer);
+  cacheSaveTimer = setTimeout(() => {
+    cacheSaveTimer = null;
+    saveEngineCache();
+  }, ms);
+  if (typeof cacheSaveTimer.unref === 'function') cacheSaveTimer.unref();
+}
+
 function markReady(fromCache) {
   if (!engineReadyAt) {
     engineReadyAt = Date.now();
@@ -707,16 +743,31 @@ function deserializeEngineFile(file, label) {
     const buf = fs.readFileSync(file);
     blocker = ElectronBlocker.deserialize(buf);
     wireBlockerEvents();
-    appliedCustomNetwork = [];
-    appliedCustomCosmetic = [];
-    appliedBuiltinNetwork = [];
+    // engine.update() rebuilds the network index (~250 ms on the main thread). Skip it
+    // when engine.bin already carries the current allowlist + custom rules.
+    const { parseFilters } = require('@ghostery/adblocker');
+    const prev = label === 'engine.bin' ? readRulesSidecar() : null;
+    const prevCustom = parseFilters(prev ? prev.custom : '');
+    appliedBuiltinNetwork = prev ? parseFilters(prev.allow.join('\n')).networkFilters : [];
+    appliedCustomNetwork = prevCustom.networkFilters;
+    appliedCustomCosmetic = prevCustom.cosmeticFilters;
     refreshCustom();
-    applyCustomRulesToBlocker();
+    const cur = currentRulesSnapshot();
+    const rulesBaked =
+      Boolean(prev) &&
+      prev.custom === cur.custom &&
+      JSON.stringify(prev.allow) === JSON.stringify(cur.allow);
+    if (!rulesBaked) {
+      applyCustomRulesToBlocker();
+      scheduleEngineCacheSave();
+    }
     lastInitError = null;
     const ms = Date.now() - t0;
     markReady(true);
     syncBlockingOnSessions();
-    console.log(`[adblock+] deserialized ${label} in ${ms}ms (${buf.length} bytes)`);
+    console.log(
+      `[adblock+] deserialized ${label} in ${ms}ms (${buf.length} bytes, rules ${rulesBaked ? 'cached' : 'applied'})`,
+    );
     return { ok: true, ms };
   } catch (err) {
     lastInitError = String(err.message || err);
@@ -764,6 +815,8 @@ function saveEngineCache() {
     fs.mkdirSync(cacheDir(), { recursive: true });
     const buf = blocker.serialize();
     fs.writeFileSync(engineCachePath(), Buffer.from(buf));
+    // Snapshot of the rules currently applied to the serialized engine.
+    fs.writeFileSync(engineRulesPath(), JSON.stringify(currentRulesSnapshot()), 'utf8');
     console.log(`[adblock+] wrote engine.bin (${buf.byteLength || buf.length} bytes)`);
   } catch (err) {
     console.warn('[adblock+] serialize failed', err.message || err);
@@ -1118,13 +1171,14 @@ async function init(opts = {}) {
       blocker.__djxxrGate = false;
       wireBlockerEvents();
       fs.writeFileSync(cacheMetaPath(), JSON.stringify({ at: Date.now() }), 'utf8');
-      saveEngineCache();
 
       appliedCustomNetwork = [];
       appliedCustomCosmetic = [];
       appliedBuiltinNetwork = [];
       refreshCustom();
       applyCustomRulesToBlocker();
+      // Serialize after rules are applied so the next boot can skip engine.update().
+      saveEngineCache();
 
       lastInitError = null;
       markReady(false);
