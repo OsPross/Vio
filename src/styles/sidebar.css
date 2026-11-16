@@ -26,7 +26,8 @@
 .app.sidebar-docked .sidebar-ctx-host > .side-shell {
   height: 100%;
   background: color-mix(in srgb, var(--bg) 92%, transparent) !important;
-  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--fg) 6%, transparent) !important;
+  /* No hairline on the rail edge — the background step separates it from the page. */
+  box-shadow: none !important;
 }
 .app.sidebar-docked .stage {
   margin-left: var(--side-total);
