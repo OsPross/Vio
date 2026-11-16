@@ -5,6 +5,15 @@ const fs = require('fs');
 // Keep profile at moja-przegladarka even when productName is Vio (before any userData use).
 app.setPath('userData', path.join(app.getPath('appData'), 'moja-przegladarka'));
 
+// One process per profile. A second launch (taskbar, "run after update") used to start a
+// second browser on the same userData: it read session.json with dirtyExit:true from the
+// running instance and showed a false "Vio closed unexpectedly" banner.
+const allowMultiInstance = !app.isPackaged && process.env.VIO_ALLOW_MULTI_INSTANCE === '1';
+if (!allowMultiInstance && !app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+
 /** Perf bench wall-clock (measurement only). */
 global.__DJXXR_PERF_T0 = Date.now();
 global.__DJXXR_REQUIRE_TIMES__ = {};
@@ -543,6 +552,51 @@ function markSessionCleanExit(reason) {
     console.warn('[session] clean exit', reason || '', err);
   }
 }
+
+/** First http(s) URL passed on the command line (e.g. Vio set as the default browser). */
+function urlFromArgv(argv) {
+  for (const a of Array.isArray(argv) ? argv.slice(1) : []) {
+    const s = String(a || '');
+    if (/^https?:\/\//i.test(s)) return s;
+  }
+  return '';
+}
+
+app.on('second-instance', (_e, argv) => {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  if (!win) {
+    if (app.isReady()) createWindow();
+    return;
+  }
+  try {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  } catch {
+    /* */
+  }
+  const url = urlFromArgv(argv);
+  if (url) {
+    try {
+      win.webContents.send('shell:open-url', { url, background: false });
+    } catch {
+      /* */
+    }
+  }
+});
+
+// Windows logoff / shutdown skips before-quit and will-quit (documented Electron
+// behaviour), so the next launch saw dirtyExit:true and offered a crash restore.
+app.on('browser-window-created', (_e, win) => {
+  win.on('session-end', () => markSessionCleanExit('session-end'));
+});
+app.whenReady().then(() => {
+  try {
+    require('electron').powerMonitor.on('shutdown', () => markSessionCleanExit('shutdown'));
+  } catch (err) {
+    console.warn('[session] powerMonitor shutdown hook', err && err.message);
+  }
+});
 
 app.on('before-quit', () => {
   isAppQuitting = true;

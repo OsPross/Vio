@@ -103,6 +103,13 @@ function installDownloaded() {
     return { ok: false, error: 'Brak pobranej aktualizacji. Najpierw „Sprawdź aktualizacje”.' };
   }
   try {
+    // The NSIS installer may kill this process before before-quit runs — persist the
+    // clean-exit flag first so the relaunched app does not offer a crash restore.
+    try {
+      require('./session.cjs').markCleanExit();
+    } catch (err) {
+      console.warn('[updater] clean exit before install', err && err.message);
+    }
     // isSilent=false, isForceRunAfter=true
     u.quitAndInstall(false, true);
     return { ok: true };
