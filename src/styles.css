@@ -3704,7 +3704,7 @@ html.side-panel-resizing .app {
   background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .history-sbtn.secondary {
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .history-sbtn.danger-text {
   color: var(--danger);
@@ -3717,7 +3717,7 @@ html.side-panel-resizing .app {
   margin: 0 0 10px;
   width: 100%;
   font-size: 12px;
-  color: var(--fg2);
+  color: var(--fg-2);
   flex-shrink: 0;
 }
 .history-scroll {
@@ -3738,7 +3738,7 @@ html.side-panel-resizing .app {
 }
 .history-empty p {
   margin: 0 0 6px;
-  color: var(--fg2);
+  color: var(--fg-2);
   font-size: 14px;
 }
 .history-empty .muted {
@@ -3752,7 +3752,7 @@ html.side-panel-resizing .app {
   padding: 10px 12px 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--fg2);
+  color: var(--fg-2);
   text-transform: capitalize;
   background: color-mix(in srgb, var(--bg-elev) 92%, var(--bg) 8%);
   border-bottom: 1px solid var(--line);
@@ -3827,7 +3827,7 @@ html.side-panel-resizing .app {
 .history-url {
   display: block;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3840,7 +3840,7 @@ html.side-panel-resizing .app {
   justify-content: center;
   gap: 1px;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -3889,7 +3889,7 @@ html.side-panel-resizing .app {
 .clear-data-dialog .muted {
   margin: 0 0 16px;
   font-size: 12.5px;
-  color: var(--fg2);
+  color: var(--fg-2);
   line-height: 1.45;
 }
 .clear-data-range {
@@ -3898,7 +3898,7 @@ html.side-panel-resizing .app {
   gap: 8px;
   margin-bottom: 18px;
   font-size: 12px;
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .clear-data-actions {
   display: flex;
@@ -4021,7 +4021,7 @@ html.side-panel-resizing .app {
 .tab-ctx-menu kbd {
   font-family: inherit;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
   font-weight: 500;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -4278,7 +4278,7 @@ html:not([data-theme='paper']) .app-menu-popover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--fg3);
+  color: var(--fg-3);
 }
 .app-menu-item {
   border: 0;
@@ -4332,13 +4332,13 @@ html:not([data-theme='paper']) .app-menu-popover {
 .app-menu-hint {
   font-style: normal;
   font-size: 10.5px;
-  color: var(--fg3);
+  color: var(--fg-3);
   line-height: 1.25;
   white-space: normal;
 }
 .app-menu-item kbd,
 .app-menu-chevron {
-  color: var(--fg3);
+  color: var(--fg-3);
   font-size: 11px;
   font-family: inherit;
   font-variant-numeric: tabular-nums;
@@ -4430,7 +4430,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 .app-menu-zoom .zoom-pct {
   min-width: 44px;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
   font-variant-numeric: tabular-nums;
 }
 .app-menu-subwrap {
@@ -4805,7 +4805,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 }
 .app-dialog-sub {
   margin: 0 0 14px;
-  color: var(--fg3);
+  color: var(--fg-3);
   font-size: 12.5px;
 }
 .app-dialog-url {
@@ -4843,7 +4843,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   font-size: 12.5px;
 }
 .about-dl dt {
-  color: var(--fg3);
+  color: var(--fg-3);
 }
 .about-dl dd {
   margin: 0;
@@ -4947,7 +4947,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   align-items: center;
   justify-content: center;
   height: 28px;
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .dl-row-main {
   display: flex;
@@ -4998,7 +4998,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 /* .dl-empty-page → styles/chrome-pages.css */
 .dl-panel-icon {
   flex-shrink: 0;
-  color: var(--fg2);
+  color: var(--fg-2);
   padding-top: 2px;
 }
 .dl-panel-row {
@@ -5086,7 +5086,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   width: 22px;
   display: grid;
   place-items: center;
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .cmdk-title {
   display: block;
@@ -5100,7 +5100,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 .cmdk-sub {
   display: block;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
 }
 .cmdk-empty {
   padding: 16px;
@@ -5160,7 +5160,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   gap: 4px;
   margin-bottom: 10px;
   font-size: 11px;
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .bookmark-field input,
 .bookmark-field select {
@@ -5477,7 +5477,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   width: 100%;
   border: 0;
   background: transparent;
-  color: var(--fg2);
+  color: var(--fg-2);
   text-align: left;
   padding: 7px 10px;
   border-radius: 8px;
@@ -5487,7 +5487,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 .bm-folder .bm-folder-count {
   margin-left: auto;
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
 }
 .bm-folder.active,
 .bm-folder:hover,
@@ -5563,14 +5563,14 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 }
 .bm-row-url {
   font-size: 11px;
-  color: var(--fg3);
+  color: var(--fg-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bm-row-folder {
   font-size: 11px;
-  color: var(--fg2);
+  color: var(--fg-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5590,7 +5590,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: var(--fg2);
+  color: var(--fg-2);
   white-space: nowrap;
 }
 .bm-import-menu {
@@ -5629,7 +5629,7 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 }
 .bm-preview {
   font-size: 12px;
-  color: var(--fg2);
+  color: var(--fg-2);
   padding: 8px 12px;
 }
 .bookmarks-bar-wrap {
@@ -5712,10 +5712,10 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   line-height: 1.4;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
-  color: var(--fg2);
+  color: var(--fg-2);
 }
 .window-mode-banner.private {
-  border-color: color-mix(in srgb, var(--fg3) 40%, transparent);
+  border-color: color-mix(in srgb, var(--fg-3) 40%, transparent);
 }
 .app.window-private .tabs {
   background: color-mix(in srgb, var(--chrome) 70%, #000 30%);
@@ -5732,14 +5732,14 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   font-size: 11.5px;
 }
 .about-shortcuts kbd {
-  color: var(--fg3);
+  color: var(--fg-3);
   font-variant-numeric: tabular-nums;
   font-family: inherit;
   font-size: 11px;
 }
 .about-dl dt {
   margin: 0;
-  color: var(--fg3);
+  color: var(--fg-3);
   font-size: 12px;
 }
 .about-dl dd {
@@ -5755,8 +5755,8 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   border-bottom: 1px solid var(--line);
   font-size: 12.5px;
   line-height: 1.35;
-  background: color-mix(in srgb, var(--fg3) 14%, var(--chrome));
-  color: var(--fg2);
+  background: color-mix(in srgb, var(--fg-3) 14%, var(--chrome));
+  color: var(--fg-2);
   flex-shrink: 0;
 }
 .window-mode-banner.tor {
