@@ -213,7 +213,12 @@ export function normalizeInput(raw: string, settings: Settings, bangs: Bang[] = 
   return searchUrl(settings, t);
 }
 
+/** Theme applied last; the cross-fade only runs when the theme itself changes. */
+let lastAppliedTheme: string | null = null;
+
 export function applyThemeToDom(settings: Settings) {
+  const themeChanged = lastAppliedTheme !== null && lastAppliedTheme !== settings.theme;
+  lastAppliedTheme = settings.theme;
   const t = THEMES[settings.theme] ?? THEMES.paper;
   const root = document.documentElement;
   const chrome = t.elev;
@@ -318,7 +323,10 @@ export function applyThemeToDom(settings: Settings) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const doc = typeof document !== 'undefined' ? document : null;
+  // A View Transition snapshots and cross-fades the whole window — only for a theme
+  // switch, not for glass/density/accent tweaks or slider drags.
   const canVT =
+    themeChanged &&
     !reduce &&
     !!doc &&
     'startViewTransition' in doc &&
@@ -332,7 +340,7 @@ export function applyThemeToDom(settings: Settings) {
     return;
   }
 
-  if (!reduce && root) {
+  if (themeChanged && !reduce && root) {
     root.classList.add('theme-fading');
     apply();
     window.setTimeout(() => root.classList.remove('theme-fading'), 220);

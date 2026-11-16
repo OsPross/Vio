@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { SaveOffer } from '../features/tabs';
 import { setUiLocale } from '../i18n/core';
 import { applyThemeToDom, THEMES, type Settings } from '../store';
@@ -31,14 +31,33 @@ export function useShellEffects({
   setFsToast,
   patchSettings,
 }: UseShellEffectsArgs): void {
+  // applyThemeToDom used to run on EVERY settings change (any slider, any text field):
+  // a full-window View Transition + 2 IPC calls each time. Run it only when a field it
+  // reads changes.
+  const themeKey = [
+    settings.theme,
+    settings.accent,
+    settings.useThemeAccent,
+    settings.glassBlur,
+    settings.glassOpacity,
+    settings.uiGlass,
+    settings.uiMotion,
+    settings.uiDensity,
+    settings.perfReduceMotion,
+    settings.pageColorScheme,
+    settings.themeFollowSystem,
+  ].join('|');
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   useEffect(() => {
+    const settings = settingsRef.current;
     applyThemeToDom(settings);
     const prefersReduce =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.dataset.reduceMotion =
       settings.perfReduceMotion || !settings.uiMotion || prefersReduce ? 'on' : 'off';
-  }, [settings]);
+  }, [themeKey]);
 
   // Motyw „Systemowy”: nativeTheme = system, więc prefers-color-scheme to prawdziwy OS.
   const followOs = settings.themeFollowSystem;
