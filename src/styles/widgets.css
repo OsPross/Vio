@@ -1591,20 +1591,31 @@ html[data-theme='paper'] .hw-notes-ctx {
   text-transform: capitalize;
   color: var(--fg);
 }
+/* Rows share the card height: a 6-week month (e.g. Nov 2026) used to spill out of the
+   card and over the widget below. */
 .hw-cal-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
   gap: 2px;
   font-size: 11px;
   text-align: center;
+  overflow: hidden;
 }
 .hw-cal-dow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--fg-3);
   font-size: 10px;
-  padding: 2px 0;
 }
 .hw-cal-day {
-  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
   border-radius: 5px;
   color: var(--fg-2);
 }
@@ -1617,7 +1628,6 @@ html[data-theme='paper'] .hw-notes-ctx {
   visibility: hidden;
 }
 .hw-cal-grid.compact .hw-cal-day {
-  padding: 2px 0;
   font-size: 10px;
 }
 
