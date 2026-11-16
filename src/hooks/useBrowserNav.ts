@@ -19,6 +19,7 @@ import {
   pruneTabSessionHistory,
   recordTabSessionUrl,
   tabSessionBack,
+  tabSessionBackTo,
   tabSessionCanBack,
   tabSessionCanForward,
   tabSessionForward,
@@ -156,7 +157,7 @@ export function useBrowserNav({
   const onNav = useCallback(
     (canBack: boolean, canForward: boolean, url: string, _title?: string) => {
       const id = useStore.getState().activeId;
-      if (id && url) recordTabSessionUrl(id, url);
+      if (id && url) recordTabSessionUrl(id, url, true);
       refreshNavFlags(id, canBack, canForward);
       if (omniEditingRef.current && omniFocusedRef.current) return;
       if (!url.startsWith('about:')) {
@@ -214,6 +215,16 @@ export function useBrowserNav({
         (document.querySelector(`webview[data-tab-id="${id}"]`) as unknown as WebviewEl | null) ||
         (id === st.activeId ? currentView() : null);
       try {
+        // Session stack says there is somewhere to go but the webview has no entry
+        // (redirect hop after an about:* page, or a webview recreated after sleep):
+        // follow the session stack instead of a no-op goBack/goForward.
+        const webCan = dir === 'back' ? el?.canGoBack?.() : el?.canGoForward?.();
+        if (peek && el && webCan === false) {
+          const url =
+            dir === 'back' ? tabSessionBackTo(id, isInternalPageUrl) : tabSessionForward(id);
+          if (url) applySessionUrl(id, url);
+          return;
+        }
         if (dir === 'back') el?.goBack?.();
         else el?.goForward?.();
       } catch {
