@@ -4,6 +4,11 @@ const fs = require('fs');
 
 // Keep profile at moja-przegladarka even when productName is Vio (before any userData use).
 app.setPath('userData', path.join(app.getPath('appData'), 'moja-przegladarka'));
+// Dev-only throwaway profile for measurements (fresh-install timings without touching
+// the real profile). Never honoured in packaged builds.
+if (!app.isPackaged && process.env.VIO_USER_DATA_DIR) {
+  app.setPath('userData', path.resolve(process.env.VIO_USER_DATA_DIR));
+}
 
 // One process per profile. A second launch (taskbar, "run after update") used to start a
 // second browser on the same userData: it read session.json with dirtyExit:true from the
