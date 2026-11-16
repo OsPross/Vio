@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { migrateHomeWidgets, normalizeHomeWidgets, useStore, type HomeWidget } from '../store';
 import { homeBgCssUrl } from '../lib/homeBg';
 import { WidgetStrip } from '../widgets/WidgetStrip';
-import { AddWidgetGallery } from '../widgets/AddWidgetGallery';
-import { PersonalizeSheet } from './personalize/PersonalizeSheet';
 import { useT } from '../i18n';
+
+// Opened rarely — keep them out of the startup chunk; mounted on first open and kept
+// mounted afterwards so their exit animations still run.
+const PersonalizeSheet = lazy(() =>
+  import('./personalize/PersonalizeSheet').then((m) => ({ default: m.PersonalizeSheet })),
+);
+const AddWidgetGallery = lazy(() =>
+  import('../widgets/AddWidgetGallery').then((m) => ({ default: m.AddWidgetGallery })),
+);
 
 export function HomeSearch({ onGo }: { onGo: (url: string, query?: string) => void }) {
   const t = useT();
@@ -15,6 +22,10 @@ export function HomeSearch({ onGo }: { onGo: (url: string, query?: string) => vo
   const [customize, setCustomize] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const personalizeUsed = useRef(false);
+  const galleryUsed = useRef(false);
+  if (customize) personalizeUsed.current = true;
+  if (galleryOpen) galleryUsed.current = true;
 
   const reduced =
     settings.perfReduceMotion ||
@@ -131,15 +142,19 @@ export function HomeSearch({ onGo }: { onGo: (url: string, query?: string) => vo
         </div>
       )}
 
-      <PersonalizeSheet
-        open={customize}
-        onClose={() => setCustomize(false)}
-        onEditOnPage={() => {
-          setCustomize(false);
-          setEditMode(true);
-        }}
-        reduced={reduced}
-      />
+      {personalizeUsed.current && (
+        <Suspense fallback={null}>
+          <PersonalizeSheet
+            open={customize}
+            onClose={() => setCustomize(false)}
+            onEditOnPage={() => {
+              setCustomize(false);
+              setEditMode(true);
+            }}
+            reduced={reduced}
+          />
+        </Suspense>
+      )}
 
       <div className="home-widgets-band">
         <WidgetStrip
@@ -156,13 +171,17 @@ export function HomeSearch({ onGo }: { onGo: (url: string, query?: string) => vo
         />
       </div>
 
-      <AddWidgetGallery
-        open={galleryOpen}
-        onClose={() => setGalleryOpen(false)}
-        widgets={widgets}
-        onAdd={(w) => setWidgets([...widgets, w])}
-        reduced={reduced}
-      />
+      {galleryUsed.current && (
+        <Suspense fallback={null}>
+          <AddWidgetGallery
+            open={galleryOpen}
+            onClose={() => setGalleryOpen(false)}
+            widgets={widgets}
+            onAdd={(w) => setWidgets([...widgets, w])}
+            reduced={reduced}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
