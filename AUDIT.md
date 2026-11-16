@@ -96,3 +96,31 @@ Format: **plik:linia** — objaw → przyczyna → poprawka → ryzyko.
 26. `electron/lib/popup-policy.cjs` `decideWindowOpen` — testowana kopia logiki `popups.cjs handleWindowOpen`, ale produkcja jej nie używa, więc test nie chroni prawdziwego kodu.
 27. Nieśledzone skrypty `scripts/capture-*.cjs`, `probe-rail-bg.cjs` (cudzy WIP, nie ruszam). `tmp-verify/`, `release-linux/*.rpm`, `BRIEFING-GROK*.md`, `RAPORT-CLEANUP.md` w katalogu głównym.
 28. Lint: 16 ostrzeżeń (`exhaustive-deps` ×7, `only-export-components` ×7, nieużywany `onGo` w `SpotifyWidget`, zbędna zależność `settings.uiLocale` w `CommandPalette`).
+
+## Stan po fazach 1–5 (2026-11-17)
+
+| Pkt | Status |
+|---|---|
+| 1, 2, 3 | Naprawione: blokada jednej instancji, `session-end`/`powerMonitor shutdown`, czyste wyjście przed `quitAndInstall`. |
+| 4 | Naprawione: `electron/lib/web-request-hub.cjs` + test. `privacy.cjs` bez zmian. |
+| 5 | Naprawione: klucz `typ\|eTLD+1 strony\|url`, czyszczenie przy zmianach. |
+| 6 | Naprawione: `electron/lib/spotify-errors.cjs` + test. |
+| 7 | Naprawione: wygasające oczekiwania + sprzątanie w `destroyed`. |
+| 8 | Częściowo: polityka `about:blank` bez gestu zostaje (celowo zapisana w teście jako OAuth). Puste okna, które nie nawigują, zamykają się po 15 s. |
+| 9 | Zmienione podejście: Back przy przekierowaniu po `about:*` i na obudzonej karcie (webview bez historii) idzie po stosie sesji i pomija niezatwierdzone wpisy. Heurystyka A→B→A została. |
+| 10 | Usunięte. |
+| 11 | Nieruszone: ograniczenie Electrona (jeden `themeSource` na proces). |
+| 12 | Naprawione. |
+| 13 | Częściowo: `useMotionOff()` w 6 komponentach. `App`/`AppChrome`/`BrowserChrome` dalej biorą całe `tabs`/`settings` — wymaga większej refaktoryzacji i profilowania. |
+| 14 | Naprawione. |
+| 15 | Nieruszone (chroniony most autofill). |
+| 16 | Naprawione. |
+| 21 | Uppercase usunięty (8 reguł). Martwe teksty o Ghostery/DNR usunięte. Teksty Tor nieruszone (obszar chroniony). |
+| 22 | Naprawione: komunikat w Tarczy i w Ustawieniach → Adblock. |
+| 23 | Nieruszone: 151 zduplikowanych selektorów. Scalanie wymaga przeglądu wizualnego każdego ekranu. Dodane tokeny `--text-xs`, `--text-sm`, naprawione 32 odwołania do nieistniejących `--fg2`/`--fg3`. |
+| 24, 25 | Naprawione (usunięty `MetricsDot`, test zgodności kanałów IPC). |
+| 26 | Nieruszone (duplikat logiki popupów, refaktor poza zakresem). |
+
+Dodatkowo w trakcie faz: limit wysokości menu `≡` (dolne pozycje były niedostępne przy 900 px), siatka kalendarza mieści się w karcie, Notatki bez pudełka w pudełku, pole miasta w Pogodzie bez czarnej plamy, kreska na krawędzi sidebara usunięta, `aria-label` na przycisku `≡`, Personalizacja i galeria widgetów ładowane leniwie, `engine.bin` (także dołączony do instalatora) z regułami — bez przebudowy indeksu przy starcie.
+
+Skrypty `scripts/test-tor-*.cjs`: 6 statycznych sprawdzeń kończy się błędem identycznie na `c54151b` i po zmianach (nieaktualne asercje tekstowe, nie wyciek).
