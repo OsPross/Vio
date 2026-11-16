@@ -411,9 +411,16 @@ function getSnapshot() {
   };
 }
 
+/** Drop per-webContents counters once a tab/guest is destroyed (ids are never reused). */
+function forgetWebContents(id) {
+  netBytes.delete(id);
+  netDelta.delete(id);
+}
+
 module.exports = {
   init,
   attachNetwork,
+  forgetWebContents,
   subscribe,
   unsubscribe,
   subscribeLive,

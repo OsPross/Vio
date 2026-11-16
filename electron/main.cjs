@@ -260,6 +260,18 @@ app.whenReady().then(async () => {
     } catch (err) {
       console.warn('[webcontents-events] patch', err && err.message);
     }
+    // Per-webContents bookkeeping (blocked list, net counters, preview ids) used to
+    // outlive closed tabs for the whole session.
+    const wcId = contents.id;
+    contents.once('destroyed', () => {
+      try {
+        require('./lib/link-preview-guests.cjs').unregister(wcId);
+        adblock.clearRecentBlocked(String(wcId));
+        metrics.forgetWebContents(wcId);
+      } catch (err) {
+        console.warn('[main] webContents cleanup', err && err.message);
+      }
+    });
     try {
       if (typeof contents.getType === 'function' && contents.getType() === 'webview') {
         try {

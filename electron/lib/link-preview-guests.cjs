@@ -2,20 +2,32 @@
 
 /** webContents.id set — guests used only for Shift+hover link preview (no history). */
 const ids = new Set();
-/** will-attach-webview saw data-djxxr-link-preview before web-contents-created. */
-let pendingAttach = 0;
+/**
+ * will-attach-webview saw data-djxxr-link-preview before web-contents-created.
+ * Each entry expires: a preview closed before its guest was created used to leave the
+ * counter raised, and the next normal tab was then treated as a preview (no history).
+ * @type {number[]}
+ */
+let pendingAttach = [];
+const PENDING_TTL_MS = 3000;
 
-function expectAttach() {
-  pendingAttach += 1;
-  return { ok: true, pending: pendingAttach };
+function dropExpired(now = Date.now()) {
+  pendingAttach = pendingAttach.filter((at) => now - at < PENDING_TTL_MS);
+}
+
+function expectAttach(now = Date.now()) {
+  dropExpired(now);
+  pendingAttach.push(now);
+  return { ok: true, pending: pendingAttach.length };
 }
 
 /** Call from web-contents-created for type=webview; registers if a preview attach is pending. */
-function claimPending(id) {
+function claimPending(id, now = Date.now()) {
   const n = Number(id);
   if (!Number.isFinite(n) || n <= 0) return { ok: false };
-  if (pendingAttach <= 0) return { ok: false, pending: false };
-  pendingAttach -= 1;
+  dropExpired(now);
+  if (!pendingAttach.length) return { ok: false, pending: false };
+  pendingAttach.shift();
   ids.add(n);
   return { ok: true, id: n, pending: true };
 }
@@ -41,10 +53,11 @@ function has(id) {
 
 function clear() {
   ids.clear();
-  pendingAttach = 0;
+  pendingAttach = [];
 }
 
 module.exports = {
+  PENDING_TTL_MS,
   expectAttach,
   claimPending,
   register,
