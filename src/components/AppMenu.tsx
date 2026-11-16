@@ -546,6 +546,7 @@ export function AppMenu({ actions }: Props) {
         type="button"
         className={`icon-btn app-menu-trigger ${open ? 'on' : ''}`}
         title={t('chrome.appMenu')}
+        aria-label={t('chrome.appMenu')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
