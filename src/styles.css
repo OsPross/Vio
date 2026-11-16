@@ -4231,8 +4231,13 @@ html.side-panel-resizing .app {
   top: calc(100% + 6px);
   width: 300px;
   max-width: min(300px, 100vw - 16px);
-  max-height: none;
-  overflow: visible;
+  /* Fit the window: on short screens the bottom items (Settings, Quit) were cut off and
+     unreachable. Wheel/keyboard scroll, scrollbar stays hidden. Submenus are portaled
+     (position: fixed), so this does not clip them. */
+  max-height: calc(100vh - var(--title-h) - var(--bar-h) - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.92);
