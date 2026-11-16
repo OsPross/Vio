@@ -677,9 +677,17 @@ function currentRulesSnapshot() {
   return { allow: buildAllowlistRules(), custom: customRulesText() };
 }
 
-function readRulesSidecar() {
+/** JSON of the rules currently applied to the live engine ('' = unknown). */
+let appliedRulesKey = '';
+
+/** Sidecar next to an engine file: engine.bin → engine.rules.json, adblock-engine.bin → adblock-engine.rules.json */
+function rulesSidecarFor(engineFile) {
+  return String(engineFile).replace(/.bin$/i, '.rules.json');
+}
+
+function readRulesSidecar(engineFile = engineCachePath()) {
   try {
-    const raw = JSON.parse(fs.readFileSync(engineRulesPath(), 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(rulesSidecarFor(engineFile), 'utf8'));
     if (raw && Array.isArray(raw.allow) && typeof raw.custom === 'string') return raw;
   } catch {
     /* missing / old cache */
@@ -769,7 +777,7 @@ function deserializeEngineFile(file, label) {
     // engine.update() rebuilds the network index (~250 ms on the main thread). Skip it
     // when engine.bin already carries the current allowlist + custom rules.
     const { parseFilters } = require('@ghostery/adblocker');
-    const prev = label === 'engine.bin' ? readRulesSidecar() : null;
+    const prev = readRulesSidecar(file);
     const prevCustom = parseFilters(prev ? prev.custom : '');
     appliedBuiltinNetwork = prev ? parseFilters(prev.allow.join('\n')).networkFilters : [];
     appliedCustomNetwork = prevCustom.networkFilters;
@@ -780,7 +788,9 @@ function deserializeEngineFile(file, label) {
       Boolean(prev) &&
       prev.custom === cur.custom &&
       JSON.stringify(prev.allow) === JSON.stringify(cur.allow);
-    if (!rulesBaked) {
+    if (rulesBaked) {
+      appliedRulesKey = JSON.stringify(cur);
+    } else {
       applyCustomRulesToBlocker();
       scheduleEngineCacheSave();
     }
@@ -821,6 +831,9 @@ function loadCachedEngineSync() {
       try {
         fs.mkdirSync(cacheDir(), { recursive: true });
         fs.copyFileSync(bundled, file);
+        if (fs.existsSync(rulesSidecarFor(bundled))) {
+          fs.copyFileSync(rulesSidecarFor(bundled), engineRulesPath());
+        }
         console.log('[adblock+] seeded userData engine.bin from bundle');
       } catch (e) {
         console.warn('[adblock+] seed engine.bin', e.message || e);
@@ -1071,6 +1084,7 @@ function applyCustomRulesToBlocker() {
     console.warn('[adblock+] custom rules update', err.message || err);
   }
   applyBuiltinAllowlist();
+  appliedRulesKey = JSON.stringify(currentRulesSnapshot());
 }
 
 /**
@@ -1281,7 +1295,9 @@ function setConfig(next) {
       Array.isArray(next?.exceptions) ||
       Array.isArray(next?.builtinDisabled)
     ) {
-      applyCustomRulesToBlocker();
+      // Renderer pushes the full config on every start; engine.update() costs ~250 ms,
+      // so only re-apply when the allowlist / custom rules actually changed.
+      if (JSON.stringify(currentRulesSnapshot()) !== appliedRulesKey) applyCustomRulesToBlocker();
     }
     syncBlockingOnSessions();
   }

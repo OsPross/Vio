@@ -83,6 +83,10 @@
       {
         "from": "resources/adblock-engine.bin",
         "to": "adblock-engine.bin"
+      },
+      {
+        "from": "resources/adblock-engine.rules.json",
+        "to": "adblock-engine.rules.json"
       }
     ],
     "publish": [
