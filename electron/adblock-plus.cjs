@@ -346,7 +346,10 @@ function installRequestGate(b) {
         return;
       }
       const url = String(details.url || '');
-      const cached = cachedMatchDecision(url);
+      const sourceUrl = resolveSourceUrl(details);
+      // Decision depends on the page (same-site gate, $domain/$third-party) and type.
+      const cacheKey = matchCacheKey(url, sourceUrl, details.resourceType);
+      const cached = cachedMatchDecision(cacheKey);
       if (cached) {
         if (cached.redirect) {
           callback({ redirectURL: cached.redirect });
@@ -373,30 +376,30 @@ function installRequestGate(b) {
         request.guessTypeOfRequest();
       }
       if (typeof request.isMainFrame === 'function' && request.isMainFrame()) {
-        rememberMatchDecision(url, { cancel: false });
+        rememberMatchDecision(cacheKey, { cancel: false });
         callback({});
         return;
       }
       if (isAllowlistedUrl(url)) {
-        rememberMatchDecision(url, { cancel: false });
+        rememberMatchDecision(cacheKey, { cancel: false });
         callback({});
         return;
       }
       const result = b.match(request);
       if (result.redirect) {
         const redirect = result.redirect.dataUrl;
-        rememberMatchDecision(url, { cancel: false, redirect });
+        rememberMatchDecision(cacheKey, { cancel: false, redirect });
         callback({ redirectURL: redirect });
         return;
       }
       if (shouldCancelMatch(request, result)) {
-        rememberMatchDecision(url, { cancel: true });
+        rememberMatchDecision(cacheKey, { cancel: true });
         noteFirstGuestRequest(url);
         pushBlocked(String(details.webContentsId ?? 'global'), url);
         callback({ cancel: true });
         return;
       }
-      rememberMatchDecision(url, { cancel: false });
+      rememberMatchDecision(cacheKey, { cancel: false });
       callback({});
     } catch (err) {
       console.warn('[adblock+] request gate', err && err.message ? err.message : err);
@@ -560,17 +563,37 @@ function shouldSkipNetworkMatch(details) {
   return false;
 }
 
-function cachedMatchDecision(url) {
-  const hit = matchDecisionCache.get(url);
+/**
+ * @param {string} url
+ * @param {string} sourceUrl
+ * @param {string} [type]
+ */
+function matchCacheKey(url, sourceUrl, type) {
+  let site = '';
+  try {
+    site = etld1(new URL(sourceUrl).hostname);
+  } catch {
+    /* */
+  }
+  return `${type || 'other'}|${site}|${url}`;
+}
+
+/** Rules, exceptions or the engine changed — cached decisions are stale. */
+function clearMatchDecisions() {
+  matchDecisionCache.clear();
+}
+
+function cachedMatchDecision(key) {
+  const hit = matchDecisionCache.get(key);
   if (!hit) return null;
   if (Date.now() - hit.at > MATCH_CACHE_TTL_MS) {
-    matchDecisionCache.delete(url);
+    matchDecisionCache.delete(key);
     return null;
   }
   return hit;
 }
 
-function rememberMatchDecision(url, decision) {
+function rememberMatchDecision(key, decision) {
   if (matchDecisionCache.size >= MATCH_CACHE_MAX) {
     let n = 0;
     for (const k of matchDecisionCache.keys()) {
@@ -578,7 +601,7 @@ function rememberMatchDecision(url, decision) {
       if (++n > Math.floor(MATCH_CACHE_MAX / 10)) break;
     }
   }
-  matchDecisionCache.set(url, { at: Date.now(), cancel: Boolean(decision.cancel), redirect: decision.redirect });
+  matchDecisionCache.set(key, { at: Date.now(), cancel: Boolean(decision.cancel), redirect: decision.redirect });
 }
 
 function refreshCustom() {
@@ -824,6 +847,7 @@ function saveEngineCache() {
 }
 
 function wireBlockerEvents() {
+  clearMatchDecisions();
   if (!blocker || blocker.__djxxrWired) return;
   blocker.__djxxrWired = true;
   installRequestGate(blocker);
@@ -1023,11 +1047,11 @@ function applyBuiltinAllowlist() {
 }
 
 function applyCustomRulesToBlocker() {
+  clearMatchDecisions();
   if (!blocker) return;
   try {
     const { parseFilters } = require('@ghostery/adblocker');
-    const text = config.customRules.map((r) => String(r || '').trim()).filter(Boolean).join('\n');
-    const { networkFilters, cosmeticFilters } = parseFilters(text);
+    const { networkFilters, cosmeticFilters } = parseFilters(customRulesText());
     blocker.update({
       newNetworkFilters: networkFilters,
       newCosmeticFilters: cosmeticFilters,
@@ -1217,6 +1241,7 @@ function attachToSession(ses) {
  * @param {Partial<AdblockConfig> & { updateLists?: boolean, forceLists?: boolean }} next
  */
 function setConfig(next) {
+  clearMatchDecisions();
   if (next && typeof next.updateLists === 'boolean') updateLists = next.updateLists;
   let listsChanged = false;
   if (next && typeof next === 'object') {
