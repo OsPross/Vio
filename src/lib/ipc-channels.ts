@@ -1,10 +1,12 @@
 /** IPC channel name constants — keep in sync with electron/ipc/channels.cjs */
 export const IpcChannels = {
   ADBLOCK_BLOCKED: 'shell:adblock-blocked',
+  ADBLOCK_CLEAR_STATS: 'shell:adblock-clear-stats',
   ADBLOCK_CONFIG: 'shell:adblock-config',
   ADBLOCK_COSMETIC: 'shell:adblock-cosmetic',
   ADBLOCK_PAGE_SCRIPT: 'shell:adblock-page-script',
   ADBLOCK_STATUS: 'shell:adblock-status',
+  ADBLOCK_UPDATE_LISTS: 'shell:adblock-update-lists',
   APP_INFO: 'shell:app-info',
   AUTOMATION_DISCONNECT: 'shell:automation-disconnect',
   AUTOMATION_LOG: 'shell:automation-log',

@@ -20,11 +20,11 @@ function register(deps) {
     wrapAppOrGuest((_e, pageUrl) => adblock.getPageScript(typeof pageUrl === 'string' ? pageUrl : '')),
   );
   ipcMain.handle(
-    'shell:adblock-clear-stats',
+    C.ADBLOCK_CLEAR_STATS,
     wrapApp(() => adblock.clearStats()),
   );
   ipcMain.handle(
-    'shell:adblock-update-lists',
+    C.ADBLOCK_UPDATE_LISTS,
     wrapApp(async () => {
       const r = await adblock.init({ force: true, updateLists: true });
       return { ...adblock.getStatus(), init: r };
