@@ -17,6 +17,11 @@ const {
   REDIRECT_PORTS,
   redirectUriForPort,
 } = require('./spotify-app-config.cjs');
+const {
+  classifyAuthError,
+  playerErrorPayload,
+  isPremiumRequired,
+} = require('./lib/spotify-errors.cjs');
 
 const log = getLogger('spotify');
 
@@ -39,59 +44,6 @@ function resolveClientId() {
   const builtin = String(BUILTIN_CLIENT_ID || '').trim();
   if (/^[a-f0-9]{32}$/i.test(builtin)) return builtin.toLowerCase();
   return null;
-}
-
-/**
- * Map Spotify / network errors to stable codes for the UI (i18n).
- * @param {unknown} err
- * @param {{ status?: number }} [extra]
- */
-function classifyAuthError(err, extra = {}) {
-  const status = Number(extra.status || err?.status || 0) || 0;
-  const raw = String(err?.message || err || '');
-  const lower = raw.toLowerCase();
-  if (
-    status === 403 ||
-    /user not registered|not registered in the developer dashboard|developer dashboard/i.test(raw)
-  ) {
-    return {
-      code: 'dashboard_user',
-      error:
-        'Konto Spotify nie jest na liście aplikacji w Developer Dashboard (tryb Development). Autor Vio musi dodać to konto w panelu Spotify.',
-    };
-  }
-  if (/eaddrinuse|address already in use|port .* zajęty|wszystkie porty/i.test(lower)) {
-    return {
-      code: 'port_busy',
-      error: `Porty lokalne ${REDIRECT_PORTS.join(', ')} są zajęte — zamknij inne aplikacje używające tych portów i spróbuj ponownie.`,
-    };
-  }
-  if (/timeout|timed out/i.test(lower)) {
-    return {
-      code: 'timeout',
-      error: 'Logowanie przekroczyło limit czasu — dokończ zgodę w przeglądarce lub spróbuj ponownie.',
-    };
-  }
-  if (
-    /enotfound|econnrefused|econnreset|etimedout|network|fetch failed|getaddrinfo|offline|internet/i.test(
-      lower,
-    )
-  ) {
-    return {
-      code: 'network',
-      error: 'Brak połączenia z internetem lub Spotify jest niedostępne.',
-    };
-  }
-  if (/redirect_uri|invalid redirect|redirect uri/i.test(lower)) {
-    return {
-      code: 'redirect',
-      error: `Redirect URI nie jest zarejestrowany w Spotify Dashboard. Dodaj: ${REDIRECT_PORTS.map(redirectUriForPort).join(', ')}`,
-    };
-  }
-  if (/access_denied|user_cancelled|anulowano/i.test(lower)) {
-    return { code: 'denied', error: 'Anulowano logowanie w Spotify.' };
-  }
-  return { code: 'unknown', error: raw || 'Nie udało się zalogować do Spotify' };
 }
 
 /** @type {import('http').Server | null} */
@@ -117,24 +69,6 @@ function hasModifyScope(auth) {
   return scopes.includes(MODIFY_SCOPE);
 }
 
-function playerErrorPayload(err) {
-  const status = err.status || 0;
-  const classified =
-    status === 403 || /user not registered|developer dashboard/i.test(String(err.message || ''))
-      ? classifyAuthError(err, { status })
-      : null;
-  return {
-    ok: false,
-    error: classified ? classified.error : String(err.message || err),
-    errorCode: classified ? classified.code : undefined,
-    status,
-    reason: err.reason || '',
-    premium: Boolean(err.premium),
-    noDevice: Boolean(err.noDevice),
-    needReconnect: Boolean(err.needReconnect),
-    restricted: Boolean(err.restricted),
-  };
-}
 
 function withDeviceQuery(query = {}) {
   const q = { ...query };
@@ -369,7 +303,7 @@ async function api(method, apiPath, { query, jsonBody } = {}) {
     err.status = res.status;
     err.reason = reason;
     // Premium ONLY when Spotify says so — not every 403
-    err.premium = reason === 'PREMIUM_REQUIRED';
+    err.premium = isPremiumRequired(reason, message);
     err.noDevice =
       reason === 'NO_ACTIVE_DEVICE' ||
       res.status === 404 ||
