@@ -370,12 +370,6 @@ function TabWebviewInner({
       }
     };
 
-    const onStart = (e: unknown) => {
-      const url = (e as { url?: string }).url;
-      if (url && active)
-        onNavRef.current(el.canGoBack(), el.canGoForward(), url, el.getTitle() || '…');
-    };
-
     const applyStoredZoom = () => {
       try {
         const url = el.getURL();
@@ -652,7 +646,6 @@ function TabWebviewInner({
     el.addEventListener('did-navigate-in-page', sync);
     el.addEventListener('page-title-updated', sync);
     el.addEventListener('did-stop-loading', sync);
-    el.addEventListener('did-start-loading', onStart);
     el.addEventListener('did-start-navigation', onStartNavigation);
     el.addEventListener('dom-ready', onReady);
     el.addEventListener('did-finish-load', onFinish);
@@ -683,7 +676,6 @@ function TabWebviewInner({
       el.removeEventListener('did-navigate-in-page', sync);
       el.removeEventListener('page-title-updated', sync);
       el.removeEventListener('did-stop-loading', sync);
-      el.removeEventListener('did-start-loading', onStart);
       el.removeEventListener('did-start-navigation', onStartNavigation);
       el.removeEventListener('dom-ready', onReady);
       el.removeEventListener('did-finish-load', onFinish);

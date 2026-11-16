@@ -416,7 +416,8 @@ app.whenReady().then(async () => {
             setTimeout(() => {
               void adblock
                 .init({ updateLists: true, force: true })
-                .then((rr) => console.log('[adblock+] deferred refresh', rr));
+                .then((rr) => console.log('[adblock+] deferred refresh', rr))
+                .catch((err) => log.warn('adblock deferred refresh failed', err));
             }, 60_000);
             console.log('[adblock+] scheduled list refresh in 60s (meta stale)');
           } else {
@@ -425,14 +426,13 @@ app.whenReady().then(async () => {
         }
       } else {
         // Fresh install / cache miss: build engine.bin fully in background (do not gate tabs).
-        void adblock.init({ updateLists: true }).then((rr) => {
-          console.log('[adblock+] async engine build', rr);
-          try {
+        void adblock
+          .init({ updateLists: true })
+          .then((rr) => {
+            console.log('[adblock+] async engine build', rr);
             adblock.attachToSession(ses);
-          } catch {
-            /* */
-          }
-        });
+          })
+          .catch((err) => log.warn('adblock async engine build failed', err));
       }
       try {
         mainWindow?.webContents.send('shell:services-ready', {
@@ -443,10 +443,11 @@ app.whenReady().then(async () => {
       } catch {
         /* */
       }
-    });
-    void perf.applySessionPerf(ses, { cacheMb: boot.cacheMb }).then(() => {
-      spellcheck.applyToSession(ses, { tor: false });
-    });
+    }).catch((err) => log.error('adblock ensureEngine failed', err));
+    void perf
+      .applySessionPerf(ses, { cacheMb: boot.cacheMb })
+      .then(() => spellcheck.applyToSession(ses, { tor: false }))
+      .catch((err) => log.warn('session perf setup failed', err));
     global.__DJXXR_PERF_HEAVY_DONE_AT = Date.now();
   });
 
