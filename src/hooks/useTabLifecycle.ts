@@ -20,6 +20,7 @@ import {
   discardIdleMs,
   discardPollMs,
   discardSkipReason,
+  tabIsAudible,
   tabHasDirtyForm,
 } from '../lib/tabDiscard';
 import { HOME_URL, useStore } from '../store';
@@ -133,7 +134,7 @@ export function useTabLifecycle({
           const media = tabMediaRef.current[tab.id];
           const skip = discardSkipReason(tab, st.activeId, {
             keepPinned,
-            audioPlaying: Boolean(media?.playing),
+            audioPlaying: Boolean(media?.playing) || tabIsAudible(tab.id),
           });
           if (skip) continue;
           const last = tab.lastActiveAt ?? 0;
@@ -182,14 +183,15 @@ export function useTabLifecycle({
 
         for (const tab of st.tabs) {
           const media = tabMediaRef.current[tab.id];
+          const audible = Boolean(media?.playing) || tabIsAudible(tab.id);
           const skip = archiveSkipReason(tab, st.activeId, {
-            audioPlaying: Boolean(media?.playing),
+            audioPlaying: audible,
             sideAppUrls,
           });
           if (skip) continue;
           const last = tab.lastActiveAt ?? 0;
           if (!last || now - last < threshold) continue;
-          await archiveTabNow(tab.id, { audioPlaying: Boolean(media?.playing) });
+          await archiveTabNow(tab.id, { audioPlaying: audible });
           delete tabMediaRef.current[tab.id];
         }
       } finally {

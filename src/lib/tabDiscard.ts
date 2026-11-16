@@ -7,6 +7,8 @@ import { HOME_URL, TOR_HOME_URL, useStore, type Tab } from '../store';
 
 export type DiscardGuest = {
   executeJavaScript: (code: string, userGesture?: boolean) => Promise<unknown>;
+  /** <webview> method — true while the guest outputs sound (audio, Web Audio, calls). */
+  isCurrentlyAudible?: () => boolean;
 };
 
 const guests = new Map<string, DiscardGuest>();
@@ -59,6 +61,20 @@ const SCROLL_Y_JS = `(() => {
     return 0;
   }
 })()`;
+
+/**
+ * Chromium's audible state for the tab. The page-side media probe only sees playing
+ * <video> elements, so music from <audio> / Web Audio (Spotify Web, SoundCloud) or a
+ * voice call did not stop the tab from being put to sleep.
+ */
+export function tabIsAudible(tabId: string): boolean {
+  const el = guests.get(tabId);
+  try {
+    return Boolean(el?.isCurrentlyAudible?.());
+  } catch {
+    return false;
+  }
+}
 
 export async function tabHasDirtyForm(tabId: string): Promise<boolean> {
   const el = guests.get(tabId);
@@ -172,7 +188,7 @@ export async function sleepTabNow(
   if (!tab) return false;
   const skip = discardSkipReason(tab, st.activeId, {
     keepPinned: false,
-    audioPlaying: Boolean(opts?.audioPlaying),
+    audioPlaying: Boolean(opts?.audioPlaying) || tabIsAudible(tabId),
   });
   if (skip && skip !== 'pinned') return false;
   if (await tabHasDirtyForm(tabId)) return false;

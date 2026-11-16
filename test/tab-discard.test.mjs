@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { discardSkipReason, normalizeDiscardMinutes } from '../src/lib/tabDiscard.ts';
+import {
+  discardSkipReason,
+  normalizeDiscardMinutes,
+  registerDiscardGuest,
+  tabIsAudible,
+} from '../src/lib/tabDiscard.ts';
 
 const base = {
   id: 't1',
@@ -44,5 +49,15 @@ assert.equal(normalizeDiscardMinutes(7), 15);
 assert.equal(normalizeDiscardMinutes(20), 30);
 assert.equal(normalizeDiscardMinutes(45), 60);
 assert.equal(normalizeDiscardMinutes(90), 60);
+
+// Chromium audible state (music in <audio> / Web Audio) keeps the tab awake.
+const exec = async () => false;
+registerDiscardGuest('music', { executeJavaScript: exec, isCurrentlyAudible: () => true });
+registerDiscardGuest('quiet', { executeJavaScript: exec, isCurrentlyAudible: () => false });
+assert.equal(tabIsAudible('music'), true);
+assert.equal(tabIsAudible('quiet'), false);
+assert.equal(tabIsAudible('missing'), false);
+registerDiscardGuest('music', null);
+assert.equal(tabIsAudible('music'), false);
 
 console.log('tab-discard.test.mjs: ok');
