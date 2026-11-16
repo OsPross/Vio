@@ -59,6 +59,7 @@ const { webContents: electronWebContents } = require('electron');
 const { getLogger } = require('./lib/logger.cjs');
 const { createWireGuest } = require('./windows/wire-guest.cjs');
 const { createCreateWindow } = require('./windows/create-window.cjs');
+const webRequestHub = require('./lib/web-request-hub.cjs');
 
 const log = getLogger('main');
 
@@ -295,7 +296,8 @@ app.whenReady().then(async () => {
     /* */
   }
   security.attachCsp(session.defaultSession, isDev);
-  security.attachCsp(ses, false);
+  // persist:main webRequest listeners share one slot per event — chain them via the hub.
+  security.attachCsp(webRequestHub.sessionFacade(ses, 'csp'), false);
   security.attachPermissionHandlers(ses);
 
   security.setPermissionAskHandler((req) => {
@@ -318,7 +320,7 @@ app.whenReady().then(async () => {
       }
     },
   });
-  metrics.attachNetwork(ses);
+  metrics.attachNetwork(webRequestHub.sessionFacade(ses, 'metrics'));
   phase('beforeCreateWindow');
 
   createWindow();
@@ -333,7 +335,7 @@ app.whenReady().then(async () => {
       mainWindow.webContents.send('shell:downloads-changed', list);
     }
   });
-  privacy.attachToSession(ses, {
+  privacy.attachToSession(webRequestHub.sessionFacade(ses, 'privacy'), {
     isTracker: (url) => {
       try {
         return adblock.shouldBlock(url);

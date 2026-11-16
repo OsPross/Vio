@@ -48,7 +48,8 @@ function ensurePrivateSession(ses) {
     security.attachPermissionHandlers(ses);
     adblock.attachToSession(ses);
     downloads.attachToSession(ses, { tor: false, ephemeral: true });
-    privacy.attachToSession(ses, {
+    // Via the hub: Ghostery and privacy both need onHeadersReceived on this session.
+    privacy.attachToSession(require('./lib/web-request-hub.cjs').sessionFacade(ses, 'privacy'), {
       isTracker: (url) => {
         try {
           return adblock.shouldBlock(url);

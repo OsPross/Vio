@@ -1066,12 +1066,20 @@ function applyCustomRulesToBlocker() {
   applyBuiltinAllowlist();
 }
 
+/**
+ * Ghostery registers onHeadersReceived itself and disable() passes null, which used to
+ * replace/remove privacy's third-party-cookie listener. Give it a hub facade instead.
+ */
+function ghosteryFacade(ses) {
+  return require('./lib/web-request-hub.cjs').sessionFacade(ses, 'ghostery');
+}
+
 function disableGhostery(ses) {
   if (!blocker || !ses) return;
   if (!ghosteryOn.has(ses)) return;
   try {
     if (typeof blocker.disableBlockingInSession === 'function') {
-      blocker.disableBlockingInSession(ses);
+      blocker.disableBlockingInSession(ghosteryFacade(ses));
     }
   } catch (e) {
     const msg = String(e && e.message ? e.message : e);
@@ -1093,20 +1101,23 @@ function enableGhostery(ses) {
     installRequestGate(blocker);
     if (typeof blocker.disableBlockingInSession === 'function') {
       try {
-        blocker.disableBlockingInSession(ses);
+        blocker.disableBlockingInSession(ghosteryFacade(ses));
       } catch {
         /* not previously enabled */
       }
     }
     // Free the single onBeforeRequest slot held by boot-gate (if any).
     clearBootGate(ses);
-    blocker.enableBlockingInSession(ses);
+    blocker.enableBlockingInSession(ghosteryFacade(ses));
     if (!ses.__djxxrFirstReqHook) {
       ses.__djxxrFirstReqHook = true;
       try {
-        ses.webRequest.onCompleted({ urls: ['http://*/*', 'https://*/*'] }, (details) => {
-          noteFirstGuestRequest(details.url);
-        });
+        require('./lib/web-request-hub.cjs').onCompleted(
+          ses,
+          'adblock-first-request',
+          { urls: ['http://*/*', 'https://*/*'] },
+          (details) => noteFirstGuestRequest(details.url),
+        );
       } catch {
         /* */
       }
