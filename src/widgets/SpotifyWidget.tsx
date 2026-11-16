@@ -171,7 +171,10 @@ export function SpotifyWidget({
   useEffect(() => {
     if (preview || !status?.connected) return;
     void refreshPlayback();
-    const id = window.setInterval(() => void refreshPlayback(), 2500);
+    // No Web API calls every 2.5s while Vio is minimised / hidden.
+    const id = window.setInterval(() => {
+      if (!document.hidden) void refreshPlayback();
+    }, 2500);
     return () => window.clearInterval(id);
   }, [preview, status?.connected, refreshPlayback]);
 
