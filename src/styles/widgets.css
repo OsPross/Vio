@@ -2313,6 +2313,8 @@ html[data-theme='paper'] .hw-notes-ctx {
 }
 .hw-city-input {
   width: 100%;
+  /* --chrome-input (omnibox) is near-black on dark themes — a dark patch inside a card. */
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .hw-city-hint {
   margin: 0;
