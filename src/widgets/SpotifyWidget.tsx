@@ -44,7 +44,6 @@ const PREVIEW_PLAYBACK: Playback = {
 export function SpotifyWidget({
   size,
   preview,
-  onGo,
 }: {
   widget: HomeWidget;
   size: HomeWidgetSize;

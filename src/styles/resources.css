@@ -388,27 +388,6 @@
   min-width: 40px;
 }
 
-.mx-dot-btn {
-  position: relative;
-}
-
-.mx-status-dot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--fg-3) 70%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fg) 6%, transparent);
-}
-
-.mx-dot-btn.level-warn .mx-status-dot {
-  background: color-mix(in srgb, #e7a067 85%, transparent);
-}
-
-.mx-dot-btn.level-hot .mx-status-dot {
-  background: color-mix(in srgb, var(--danger) 85%, transparent);
-}
-
 .tab-cpu-hint {
   display: inline-flex;
   align-items: center;
