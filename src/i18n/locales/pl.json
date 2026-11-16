@@ -1085,7 +1085,7 @@
         "demoPdf": "raport.pdf"
       },
       "todo": {
-        "empty": "Brak zadań — dodaj pierwsze powyżej.",
+        "empty": "Brak zadań — dodaj pierwsze poniżej.",
         "placeholder": "Nowe zadanie…",
         "check": "Zaznacz",
         "uncheck": "Odznacz",
