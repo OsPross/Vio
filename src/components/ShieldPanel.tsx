@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { Switch } from './ui/Switch';
 import { useT } from '../i18n';
-import { isMotionOff, popupTransition } from '../lib/motionPresets';
+import { popupTransition } from '../lib/motionPresets';
 import { useStore } from '../store';
+import { useMotionOff } from '../hooks/useMotionOff';
 
 type Props = {
   open: boolean;
@@ -29,9 +30,9 @@ export function ShieldPanel({
   const [blocked, setBlocked] = useState<{ host: string; url: string }[]>([]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const settings = useStore((s) => s.settings);
   const setSettingsTab = useStore((s) => s.setSettingsTab);
-  const motionOff = isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const motionOff = motionOffFlag;
   const popMotion = popupTransition(motionOff);
   let host: string;
   try {

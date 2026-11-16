@@ -27,13 +27,13 @@ import {
   X,
 } from 'lucide-react';
 import { formatUrlPlain } from '../lib/url-display';
-import { isMotionOff, popupTransition } from '../lib/motionPresets';
+import { popupTransition } from '../lib/motionPresets';
 import { useT, useUiLocale } from '../i18n';
 import { t as tCore } from '../i18n/core';
-import { useStore } from '../store';
 import { Input } from './ui/Input';
 import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
+import { useMotionOff } from '../hooks/useMotionOff';
 
 export type DownloadRow = {
   id: string;
@@ -328,8 +328,8 @@ export function DownloadsButton({ onOpenAll, open: openProp, onOpenChange }: But
   );
   const [rows, setRows] = useState<DownloadRow[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const settings = useStore((s) => s.settings);
-  const motionOff = isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const motionOff = motionOffFlag;
   const popMotion = popupTransition(motionOff);
 
   useEffect(() => {

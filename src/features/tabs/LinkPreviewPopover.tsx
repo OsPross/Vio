@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ExternalLink, X } from 'lucide-react';
 import { useT } from '../../i18n';
-import { isMotionOff, popupTransition } from '../../lib/motionPresets';
-import { useStore } from '../../store';
+import { popupTransition } from '../../lib/motionPresets';
+import { useMotionOff } from '../../hooks/useMotionOff';
 
 export type LinkPreviewTarget = {
   url: string;
@@ -60,8 +60,8 @@ export function LinkPreviewPopover({
   onHoldChange: (hold: boolean) => void;
 }) {
   const t = useT();
-  const settings = useStore((s) => s.settings);
-  const reduced = isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const reduced = motionOffFlag;
   const popMotion = popupTransition(reduced);
   const wcIdRef = useRef<number | null>(null);
   const [title, setTitle] = useState('');

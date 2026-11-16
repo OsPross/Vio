@@ -11,8 +11,8 @@ import {
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
-import { isMotionOff, popupTransition } from '../../lib/motionPresets';
-import { useStore } from '../../store';
+import { popupTransition } from '../../lib/motionPresets';
+import { useMotionOff } from '../../hooks/useMotionOff';
 
 export type SelectOption = {
   value: string;
@@ -94,8 +94,8 @@ export function Select({
   /** Floor for popover width (useful for icon triggers) */
   menuMinWidth?: number;
 }) {
-  const settings = useStore((s) => s.settings);
-  const reduced = reducedProp ?? isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const reduced = reducedProp ?? motionOffFlag;
   const popMotion = popupTransition(reduced);
 
   const listId = useId();

@@ -41,9 +41,9 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { acceleratorForMenuId } from '../lib/shortcutsRegistry';
-import { isMotionOff, popupTransition } from '../lib/motionPresets';
-import { useStore } from '../store';
+import { popupTransition } from '../lib/motionPresets';
 import { useT } from '../i18n';
+import { useMotionOff } from '../hooks/useMotionOff';
 
 export type SidebarMode = 'on' | 'auto' | 'off';
 
@@ -127,8 +127,8 @@ export function AppMenu({ actions }: Props) {
   const closeSubTimer = useRef<number | null>(null);
   const menuId = useId();
   const hasPage = actions.hasPage !== false;
-  const settings = useStore((s) => s.settings);
-  const motionOff = isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const motionOff = motionOffFlag;
   const popMotion = popupTransition(motionOff);
   const t = useT();
 

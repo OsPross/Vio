@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Pin, Puzzle, Settings2 } from 'lucide-react';
 import { Switch } from './ui/Switch';
 import { useT } from '../i18n';
-import { isMotionOff, popupTransition } from '../lib/motionPresets';
-import { useStore } from '../store';
+import { popupTransition } from '../lib/motionPresets';
+import { useMotionOff } from '../hooks/useMotionOff';
 
 type ExtRow = {
   id: string;
@@ -34,8 +34,8 @@ export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const settings = useStore((s) => s.settings);
-  const motionOff = isMotionOff(settings);
+  const motionOffFlag = useMotionOff();
+  const motionOff = motionOffFlag;
   const popMotion = popupTransition(motionOff);
 
   const reload = useCallback(async () => {
