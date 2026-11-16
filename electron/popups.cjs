@@ -525,6 +525,39 @@ function handleWindowOpen(openerWc, ctx) {
   return { action: 'deny' };
 }
 
+const BLANK_POPUP_CLOSE_MS = 15_000;
+
+/**
+ * about:blank popups are allowed without a gesture (OAuth openers navigate them a moment
+ * later). Scripts that open one and never navigate or write into it left a black empty
+ * window behind — close it once it is still blank and empty after BLANK_POPUP_CLOSE_MS.
+ * @param {import('electron').BrowserWindow} childWin
+ */
+function closeIfStillBlank(childWin) {
+  const timer = setTimeout(async () => {
+    try {
+      if (!childWin || childWin.isDestroyed()) return;
+      const wc = childWin.webContents;
+      const url = String(wc.getURL() || '');
+      if (url && url !== 'about:blank') return;
+      if (wc.isLoading()) return;
+      const len = await wc
+        .executeJavaScript(
+          "(() => { try { return document.body ? document.body.innerHTML.trim().length : 0; } catch (e) { return 1; } })()",
+          false,
+        )
+        .catch(() => 1);
+      if (!childWin.isDestroyed() && Number(len) === 0) {
+        console.log('[popup] closing blank popup that never navigated', { childId: wc.id });
+        childWin.close();
+      }
+    } catch (err) {
+      console.warn('[popup] blank popup check', err && err.message);
+    }
+  }, BLANK_POPUP_CLOSE_MS);
+  childWin.once('closed', () => clearTimeout(timer));
+}
+
 /**
  * After allow, wire child for chrome + close + optional nav logging.
  * @param {import('electron').WebContents} openerWc
@@ -547,6 +580,8 @@ function attachDidCreateWindow(openerWc, onChild) {
 
     trackPopupChild(openerWc, childWin);
     attachPopupUrlChrome(childWin);
+    const startUrl = String(details?.url || '');
+    if (!startUrl || startUrl === 'about:blank') closeIfStillBlank(childWin);
     try {
       const uaChrome = require('./ua-chrome.cjs');
       void uaChrome.applyToWebContents(childWin.webContents, { tor: false });
