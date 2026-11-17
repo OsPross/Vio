@@ -1,0 +1,202 @@
+/* ——————————————————————————————————————————————————————————————
+   Search: home field + shared suggestion list (omnibox and home).
+   Loaded last; replaces the older .home-suggest / .omnibox-suggest-row look.
+   —————————————————————————————————————————————————————————————— */
+
+/* —— Shared list (SuggestList.tsx) —— */
+.vsuggest {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+}
+
+.vsuggest-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--fg);
+  cursor: default;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.vsuggest-row.divided {
+  margin-top: 5px;
+  position: relative;
+}
+.vsuggest-row.divided::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -3px;
+  height: 1px;
+  background: var(--line);
+}
+
+.vsuggest-row.active {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+
+.vsuggest-ico {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--fg-3);
+}
+.vsuggest-ico img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.vsuggest-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vsuggest-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--fg-2);
+}
+.vsuggest-title mark {
+  background: transparent;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.vsuggest-sub {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+
+.vsuggest-x {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-3);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.vsuggest-row:hover .vsuggest-x,
+.vsuggest-row.active .vsuggest-x {
+  opacity: 1;
+}
+.vsuggest-x:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+}
+
+/* —— Omnibox dropdown container —— */
+.omnibox-suggest.vsuggest {
+  max-height: min(360px, 60vh);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elev) 96%, var(--fg) 2%);
+  box-shadow: var(--shadow-soft);
+}
+[data-theme='paper'] .omnibox-suggest.vsuggest {
+  background: color-mix(in srgb, var(--bg-elev) 97%, #fff 3%);
+}
+
+/* —— Home field —— */
+.home-search .home-search-inner {
+  gap: 10px;
+  padding: 0 16px 0 12px;
+  border-radius: 14px;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-radius var(--dur-fast) var(--ease-out);
+}
+.home-search .home-search-inner input {
+  font-size: 15px;
+}
+.home-search .home-search-inner input::placeholder {
+  color: var(--fg-3);
+}
+
+/* Focus: soft accent border, no thick ring. */
+.home-search.is-focus .home-search-inner,
+.home-search .home-search-inner:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  box-shadow: var(--shadow-soft);
+}
+
+/* Open: field and suggestions read as one card. */
+.home-search.is-open .home-search-inner {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--bg-elev) 96%, var(--fg) 2%);
+}
+[data-theme='paper'] .home-search.is-open .home-search-inner {
+  background: color-mix(in srgb, var(--bg-elev) 97%, #fff 3%);
+}
+
+.home-suggest-card {
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  transform-origin: top center;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: color-mix(in srgb, var(--bg-elev) 96%, var(--fg) 2%);
+  box-shadow: var(--shadow-soft);
+}
+.home-suggest-card::-webkit-scrollbar {
+  display: none;
+}
+[data-theme='paper'] .home-suggest-card {
+  background: color-mix(in srgb, var(--bg-elev) 97%, #fff 3%);
+}
+.home-suggest-card .vsuggest {
+  padding-top: 0;
+  border-top: 1px solid var(--line);
+  margin: 0 10px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Engine picker in the field: the engine's own favicon, no box. */
+.home-engine-ico,
+.ui-select-engine-ico {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--fg-3);
+}
+.home-engine-ico img,
+.ui-select-engine-ico img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}

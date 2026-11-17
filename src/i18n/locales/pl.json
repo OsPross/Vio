@@ -1219,7 +1219,7 @@
     "newPrivateTab": "Nowa karta prywatna"
   },
   "home": {
-    "searchPlaceholder": "Szukaj albo wklej adres…",
+    "searchPlaceholder": "Szukaj lub wpisz adres",
     "customize": "Personalizuj",
     "addWidget": "Dodaj widżet",
     "personalize": {
@@ -1410,5 +1410,9 @@
     "close": "Zamknij podgląd",
     "loadFailed": "Nie udało się wczytać podglądu.",
     "loadError": "Błąd wczytywania ({{code}})."
+  },
+  "suggest": {
+    "switchToTab": "Przełącz na kartę",
+    "remove": "Usuń z historii"
   }
 }

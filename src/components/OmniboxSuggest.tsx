@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Globe, LayoutTemplate, Search, Terminal, X } from 'lucide-react';
 import {
   formatOmniboxIdleDisplay,
-  formatSuggestSubtitle,
   isHttpNavigableUrl,
   isSkippableSuggestUrl,
-  suggestDomainLabel,
 } from '../lib/url-display';
-import { letterFavicon } from '../lib/favicon';
 import {
   ghostNavigateUrl,
   matchOmniboxGhost,
   normalizeGhostFill,
   shouldShowOmniboxGhost,
 } from '../lib/omniboxGhost';
-import { useStore, type Bang, type Shortcut, type Tab } from '../store';
+import { type Bang, type Shortcut, type Tab } from '../store';
+import { SuggestList } from '../features/suggest/SuggestList';
+import {
+  buildSuggestRows,
+  itemDisplay,
+  type SuggestItem,
+} from '../features/suggest/suggestModel';
+import { useSuggestions } from '../features/suggest/useSuggestions';
 
-const MAX_SUGGEST = 6;
+const MAX_SUGGEST = 8;
 
 /** Same topsites as history.cjs — snappy ghost before IPC returns */
 const TOP_SITE_HOSTS = [
@@ -41,17 +44,7 @@ function localTopFill(typed: string): string | null {
   return hit || null;
 }
 
-export type SuggestItem = {
-  kind: string;
-  title: string;
-  subtitle?: string;
-  url?: string;
-  fill?: string;
-  id?: string;
-  tabId?: string;
-  faviconKey?: string;
-  score?: number;
-};
+export type { SuggestItem };
 
 type Props = {
   value: string;
@@ -73,50 +66,6 @@ type Props = {
   children?: React.ReactNode;
 };
 
-function flattenGroups(groups: { label: string; items: SuggestItem[] }[]) {
-  const rows: SuggestItem[] = [];
-  for (const g of groups) {
-    for (const it of g.items || []) {
-      if (isSkippableSuggestUrl(it.url)) continue;
-      rows.push(it);
-      if (rows.length >= MAX_SUGGEST) return rows;
-    }
-  }
-  return rows;
-}
-
-function itemDisplay(item: SuggestItem): string {
-  if (item.kind === 'completion') return item.fill || item.title || '';
-  if (item.kind === 'query' || item.kind === 'remote') return item.fill || item.title || '';
-  return item.url || item.fill || item.title || '';
-}
-
-function rowCopy(item: SuggestItem): { title: string; sub?: string } {
-  if (item.kind === 'completion') {
-    return { title: item.title };
-  }
-  if (item.kind === 'query' || item.kind === 'remote') {
-    return { title: item.title };
-  }
-  if (item.kind === 'bang') {
-    return { title: item.title, sub: item.subtitle || undefined };
-  }
-  if (item.kind === 'tab') {
-    const domain = suggestDomainLabel(item.url);
-    return { title: item.title || domain || item.url || '', sub: domain };
-  }
-  const domain = suggestDomainLabel(item.url);
-  const rawTitle = (item.title || '').trim();
-  const titleLooksUrl =
-    !rawTitle ||
-    /^https?:\/\//i.test(rawTitle) ||
-    (domain != null && rawTitle === item.url) ||
-    (domain != null && rawTitle === domain);
-  const title = titleLooksUrl ? domain || rawTitle || item.url || '' : rawTitle;
-  const sub = domain && domain !== title ? domain : formatSuggestSubtitle(item.subtitle, item.url);
-  return { title, sub: sub && sub !== title ? sub : undefined };
-}
-
 export function OmniboxSuggest({
   value,
   onChange,
@@ -135,20 +84,15 @@ export function OmniboxSuggest({
   tabs,
   className,
 }: Props) {
-  const settings = useStore((s) => s.settings);
   const inputRef = useRef<HTMLInputElement>(null);
   const ghostRef = useRef<HTMLSpanElement>(null);
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [completion, setCompletion] = useState<{ host: string; fill: string } | null>(null);
-  const [groups, setGroups] = useState<{ label: string; items: SuggestItem[] }[]>([]);
-  const [remote, setRemote] = useState<SuggestItem[]>([]);
   const [composing, setComposing] = useState(false);
   const [ghostDismissed, setGhostDismissed] = useState(false);
   const [caret, setCaret] = useState({ start: 0, end: 0 });
   const [scrollLeft, setScrollLeft] = useState(0);
-  const reqId = useRef(0);
   const dirtyRef = useRef(false);
   const escArmedRef = useRef(false);
   /** Text the user typed before arrowing the list (Chrome-style restore) */
@@ -186,103 +130,13 @@ export function OmniboxSuggest({
     }
   }, [pageCanonical, focused]);
 
-  const bookmarks = useStore((s) => s.bookmarks);
-
-  const openTabsPayload = useMemo(
-    () =>
-      tabs
-        .filter((t) => t.mode !== 'tor')
-        .map((t) => ({ id: t.id, title: t.title || t.url, url: t.url })),
-    [tabs],
-  );
-
-  const bookmarksPayload = useMemo(
-    () => bookmarks.slice(0, 200).map((b) => ({ title: b.title, url: b.url })),
-    [bookmarks],
-  );
-
-  useEffect(() => {
-    if (tor) {
-      setCompletion(null);
-      setGroups([]);
-      return;
-    }
-    const id = ++reqId.current;
-    const timer = setTimeout(() => {
-      void window.shell
-        ?.historySuggest?.(value, {
-          openTabs: openTabsPayload,
-          shortcuts: shortcuts.map((s) => ({ id: s.id, label: s.label, url: s.url })),
-          bangs: bangs.map((b) => ({ key: b.key, label: b.label })),
-          bookmarks: bookmarksPayload,
-          suggestHistory: settings.suggestHistory,
-          suggestBangs: settings.suggestBangs,
-          limit: MAX_SUGGEST,
-          tor: false,
-        })
-        .then((res) => {
-          if (id !== reqId.current) return;
-          setCompletion(res?.completion || null);
-          setGroups(Array.isArray(res?.groups) ? res.groups : []);
-        })
-        .catch(() => {
-          if (id !== reqId.current) return;
-          setCompletion(null);
-          setGroups([]);
-        });
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [
-    value,
-    tor,
-    openTabsPayload,
-    bookmarksPayload,
-    shortcuts,
-    bangs,
-    settings.suggestHistory,
-    settings.suggestBangs,
-  ]);
-
-  useEffect(() => {
-    if (tor || !settings.privacySearchSuggest || !settings.privacyAllowAppNetwork) {
-      setRemote([]);
-      return;
-    }
-    const t = value.trim();
-    if (t.length < 2 || t.startsWith('!') || /^https?:/i.test(t) || t.startsWith('about:')) {
-      setRemote([]);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void window.shell?.searchSuggest?.(t).then((list) => {
-        if (cancelled || !Array.isArray(list)) return;
-        setRemote(
-          list.slice(0, 3).map((s) => ({
-            kind: 'remote',
-            title: s,
-            fill: s,
-          })),
-        );
-      });
-    }, 220);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [value, tor, settings.privacySearchSuggest, settings.privacyAllowAppNetwork]);
-
-  const allGroups = useMemo(() => {
-    const g = [...groups];
-    if (remote.length) {
-      const n = g.reduce((a, x) => a + x.items.length, 0);
-      const room = Math.max(0, MAX_SUGGEST - n);
-      if (room > 0) g.push({ label: 'Wyszukiwarka', items: remote.slice(0, room) });
-    }
-    return g;
-  }, [groups, remote]);
-
-  const flat = useMemo(() => flattenGroups(allGroups), [allGroups]);
+  // bangs / shortcuts / tabs props are kept for callers; the shared hook reads the store.
+  void bangs;
+  void shortcuts;
+  void tabs;
+  const { completion, items, remote, remove: removeItem } = useSuggestions(value, {
+    enabled: !tor,
+  });
 
   const effectiveFill = completion?.fill || localTopFill(value) || null;
 
@@ -303,31 +157,27 @@ export function OmniboxSuggest({
   });
 
   const listRows = useMemo(() => {
-    const rows: { item: SuggestItem; selIdx: number }[] = [];
-    let sel = 0;
     const completionItem: SuggestItem | null =
       ghostSuffix && effectiveFill
         ? {
             kind: 'completion',
             title: value + ghostSuffix,
-            subtitle: 'Enter',
             fill: normalizeGhostFill(effectiveFill),
             url: `https://${normalizeGhostFill(effectiveFill)}`,
           }
         : null;
-    if (completionItem && ghostSuffix) {
-      rows.push({ item: completionItem, selIdx: sel++ });
-    }
-    for (const item of flat) {
-      if (rows.length >= MAX_SUGGEST) break;
-      rows.push({ item, selIdx: sel++ });
-    }
-    return rows;
-  }, [flat, ghostSuffix, effectiveFill, value]);
+    return buildSuggestRows({
+      best: completionItem,
+      items,
+      remote,
+      max: MAX_SUGGEST,
+      skip: isSkippableSuggestUrl,
+    });
+  }, [items, remote, ghostSuffix, effectiveFill, value]);
 
   const selectable = listRows;
 
-  const show = open && !tor && (Boolean(ghostSuffix) || flat.length > 0);
+  const show = open && !tor && listRows.length > 0;
 
   const blurOmnibox = useCallback(() => {
     requestAnimationFrame(() => inputRef.current?.blur());
@@ -386,27 +236,6 @@ export function OmniboxSuggest({
     clearDirty();
     onSubmit(item.title, { typed: true, fromSuggest: true });
     blurOmnibox();
-  };
-
-  const removeItem = async (item: SuggestItem) => {
-    if (item.kind === 'history' && item.id) {
-      await window.shell?.historyDelete?.(item.id);
-      setGroups((gs) =>
-        gs
-          .map((g) => ({ ...g, items: g.items.filter((x) => x.id !== item.id) }))
-          .filter((g) => g.items.length),
-      );
-    } else if (item.kind === 'query' && item.title) {
-      await window.shell?.historyRemoveQuery?.(item.title);
-      setGroups((gs) =>
-        gs
-          .map((g) => ({
-            ...g,
-            items: g.items.filter((x) => !(x.kind === 'query' && x.title === item.title)),
-          }))
-          .filter((g) => g.items.length),
-      );
-    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -656,83 +485,29 @@ export function OmniboxSuggest({
       </div>
 
       {show ? (
-        <div className="omnibox-suggest" role="listbox">
-          {listRows.map((row, idx) => {
-            const item = row.item;
-            const selIdx = row.selIdx;
-            const isActive =
-              selIdx === active ||
-              (selIdx === 0 && active < 0 && item.kind === 'completion' && ghostVisible);
-            const copy = rowCopy(item);
-            const showFav =
-              (item.kind === 'history' || item.kind === 'bookmark' || item.kind === 'shortcut') &&
-              !!item.url;
-            const Ico =
-              item.kind === 'completion'
-                ? Globe
-                : item.kind === 'tab'
-                  ? LayoutTemplate
-                  : item.kind === 'bang'
-                    ? Terminal
-                    : item.kind === 'remote' || item.kind === 'query'
-                      ? Search
-                      : Clock;
-            return (
-              <button
-                type="button"
-                key={`${item.kind}-${item.id || item.tabId || item.url || item.title}-${idx}`}
-                className={`omnibox-suggest-row ${isActive ? 'active' : ''} ${item.kind === 'completion' ? 'hint' : ''}`}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => {
-                  if (item.kind === 'completion' && active < 0) return;
-                  if (active < 0) userTypedRef.current = value;
-                  setActive(selIdx);
-                  onChange(itemDisplay(item));
-                }}
-                onClick={() => runItem(item)}
-              >
-                <span className="omnibox-suggest-ico">
-                  {showFav ? (
-                    <img src={letterFavicon(item.url!)} alt="" width={16} height={16} />
-                  ) : (
-                    <Ico size={16} strokeWidth={1.75} />
-                  )}
-                </span>
-                <span className="grow">
-                  <span className="omnibox-suggest-title">
-                    {item.kind === 'completion' ? (
-                      <>
-                        {value}
-                        <mark>{ghostSuffix}</mark>
-                      </>
-                    ) : (
-                      copy.title
-                    )}
-                  </span>
-                  {item.kind === 'completion' ? (
-                    <span className="omnibox-suggest-sub omnibox-suggest-enter">
-                      <kbd>↵</kbd>
-                    </span>
-                  ) : copy.sub ? (
-                    <span className="omnibox-suggest-sub">{copy.sub}</span>
-                  ) : null}
-                </span>
-                {(item.kind === 'history' || item.kind === 'query') && (
-                  <span
-                    className="omnibox-suggest-x"
-                    title="Usuń (Shift+Delete)"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void removeItem(item);
-                    }}
-                  >
-                    <X size={12} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SuggestList
+          className="omnibox-suggest"
+          rows={listRows}
+          active={
+            active >= 0
+              ? active
+              : listRows[0]?.item.kind === 'completion' && ghostVisible
+                ? 0
+                : -1
+          }
+          query={userTypedRef.current || value}
+          completionSuffix={ghostSuffix}
+          onHover={(i) => {
+            const item = listRows[i]?.item;
+            if (!item) return;
+            if (item.kind === 'completion' && active < 0) return;
+            if (active < 0) userTypedRef.current = value;
+            setActive(i);
+            onChange(itemDisplay(item));
+          }}
+          onPick={runItem}
+          onRemove={(item) => void removeItem(item)}
+        />
       ) : null}
     </div>
   );

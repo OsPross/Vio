@@ -1219,7 +1219,7 @@
     "newPrivateTab": "New private tab"
   },
   "home": {
-    "searchPlaceholder": "Search or paste an address…",
+    "searchPlaceholder": "Search or enter address",
     "customize": "Customize",
     "addWidget": "Add widget",
     "personalize": {
@@ -1410,5 +1410,9 @@
     "close": "Close preview",
     "loadFailed": "Could not load the preview.",
     "loadError": "Load error ({{code}})."
+  },
+  "suggest": {
+    "switchToTab": "Switch to tab",
+    "remove": "Remove from history"
   }
 }
