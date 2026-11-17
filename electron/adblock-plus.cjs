@@ -917,30 +917,6 @@ function parseHost(url) {
   return { hostname: p.hostname || '', domain: p.domain || '' };
 }
 
-/** Page host is on the user's allowlist (Settings → Adblock → exceptions). */
-function isUserExceptionPage(url) {
-  let host = '';
-  try {
-    host = new URL(url).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
-  for (const raw of config.exceptions || []) {
-    const e = String(raw || '').trim().toLowerCase();
-    if (!e) continue;
-    let pat = e;
-    if (e.includes('/')) {
-      try {
-        pat = new URL(e.includes('://') ? e : 'https://' + e).hostname;
-      } catch {
-        continue;
-      }
-    }
-    if (hostMatchesPattern(host, pat.startsWith('*.') ? pat : '*.' + pat)) return true;
-  }
-  return false;
-}
-
 /**
  * Sync reply for the document_start preload: cosmetic CSS + scriptlets for this frame.
  * @param {{ frameId?: number, processId?: number }} event
@@ -952,7 +928,20 @@ function getDocumentStartCosmetics(event, url) {
   if (!blocker || !config.enabled || !config.cosmetic) return empty;
   const u = String(url || '');
   if (!/^https?:\/\//i.test(u) || u.length > 8192) return empty;
-  if (isUserExceptionPage(u)) return empty;
+  const servedKey = `${event?.processId}:${event?.frameId}`;
+  const markServed = () => {
+    if (docStartServed.size >= DOC_START_SERVED_MAX) {
+      docStartServed.delete(docStartServed.keys().next().value);
+    }
+    docStartServed.set(servedKey, u);
+  };
+  // Built-in exceptions (consent, sign-in, payments) and the user's allowlist get no
+  // cosmetics at all — the cookie-annoyance list would otherwise script Google/YouTube
+  // consent pages. Marking the frame served also stops Ghostery's late first-run reply.
+  if (isAllowlistedUrl(u)) {
+    markServed();
+    return empty;
+  }
   try {
     const { hostname, domain } = parseHost(u);
     const r = blocker.getCosmeticsFilters({
@@ -967,11 +956,7 @@ function getDocumentStartCosmetics(event, url) {
       callerContext: { frameId: event?.frameId, processId: event?.processId, lifecycle: 'start' },
     });
     if (!r || r.active === false) return empty;
-    if (docStartServed.size >= DOC_START_SERVED_MAX) {
-      const first = docStartServed.keys().next().value;
-      docStartServed.delete(first);
-    }
-    docStartServed.set(`${event?.processId}:${event?.frameId}`, u);
+    markServed();
     return { styles: r.styles || '', scripts: Array.isArray(r.scripts) ? r.scripts : [] };
   } catch (err) {
     console.warn('[adblock+] document_start cosmetics', err && err.message);
