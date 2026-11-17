@@ -864,6 +864,7 @@ function wireBlockerEvents() {
   if (!blocker || blocker.__djxxrWired) return;
   blocker.__djxxrWired = true;
   installRequestGate(blocker);
+  installCosmeticDedupe(blocker);
   // Stats recorded in request gate (Ghostery emits request-blocked even when we allow).
 }
 
@@ -1109,6 +1110,7 @@ function disableGhostery(ses) {
     }
   }
   ghosteryOn.delete(ses);
+  unregisterDocumentStartPreload(ses);
 }
 
 function enableGhostery(ses) {
@@ -1144,6 +1146,7 @@ function enableGhostery(ses) {
       }
     }
     ghosteryOn.add(ses);
+    registerDocumentStartPreload(ses);
   };
   try {
     tryEnable();
@@ -1455,6 +1458,7 @@ function setBlockedListener(fn) {
 refreshCustom();
 
 module.exports = {
+  getDocumentStartCosmetics,
   init,
   loadCachedEngineSync,
   listsNeedRefresh,

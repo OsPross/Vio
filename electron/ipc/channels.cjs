@@ -5,6 +5,7 @@ module.exports = Object.freeze({
   ADBLOCK_BLOCKED: 'shell:adblock-blocked',
   ADBLOCK_CLEAR_STATS: 'shell:adblock-clear-stats',
   ADBLOCK_CONFIG: 'shell:adblock-config',
+  ADBLOCK_DOCUMENT_START: 'shell:adblock-document-start',
   ADBLOCK_COSMETIC: 'shell:adblock-cosmetic',
   ADBLOCK_PAGE_SCRIPT: 'shell:adblock-page-script',
   ADBLOCK_STATUS: 'shell:adblock-status',

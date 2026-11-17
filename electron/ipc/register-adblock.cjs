@@ -14,6 +14,15 @@ function register(deps) {
   );
 
   ipcMain.handle(C.ADBLOCK_STATUS, wrapApp(() => adblock.getStatus()));
+  // Sync, from the session frame preload (adblock-document-start-preload.cjs) of guest
+  // pages — not exposed on window.shell. Returns public filter data only.
+  ipcMain.on(C.ADBLOCK_DOCUMENT_START, (event, url) => {
+    try {
+      event.returnValue = adblock.getDocumentStartCosmetics(event, typeof url === 'string' ? url : '');
+    } catch {
+      event.returnValue = { styles: '', scripts: [] };
+    }
+  });
   ipcMain.handle(C.ADBLOCK_COSMETIC, wrapAppOrGuest(() => adblock.getCosmeticCss()));
   ipcMain.handle(
     C.ADBLOCK_PAGE_SCRIPT,
