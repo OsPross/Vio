@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock3, Hash, Search, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   SEARCH_ENGINES,
   engineLabel,
@@ -9,9 +9,17 @@ import {
   useStore,
   type SearchEngine,
 } from '../store';
-import { letterFavicon } from '../lib/favicon';
+import { isSkippableSuggestUrl } from '../lib/url-display';
 import { Select, type SelectGroup } from '../components/ui/Select';
 import { useT } from '../i18n';
+import { SuggestFavicon, SuggestList } from '../features/suggest/SuggestList';
+import {
+  buildSuggestRows,
+  itemDisplay,
+  type SuggestItem,
+  type SuggestRow,
+} from '../features/suggest/suggestModel';
+import { useSuggestions } from '../features/suggest/useSuggestions';
 
 /** Home engine picker order — standard web engines first, then Tor / custom. */
 const ENGINE_GROUP_IDS: { labelKey: string; ids: SearchEngine[] }[] = [
@@ -58,13 +66,9 @@ function EngineIconSelect({
             value: e!.id,
             label: e!.label.replace(/\s*\(.*\)\s*$/, '').replace(/\s*%s.*/, ''),
             icon: (
-              <img
-                className="ui-select-engine-ico"
-                src={letterFavicon(url)}
-                alt=""
-                width={16}
-                height={16}
-              />
+              <span className="ui-select-engine-ico">
+                <SuggestFavicon url={url} />
+              </span>
             ),
           };
         }),
@@ -80,116 +84,89 @@ function EngineIconSelect({
       aria-label={t('widgets.ui.engineAria', { name: engineLabel(value) })}
       reduced={reduced}
       menuMinWidth={220}
-      trigger={<Search size={16} strokeWidth={1.6} aria-hidden />}
+      trigger={
+        <span className="home-engine-ico">
+          <SuggestFavicon url={searchHome({ ...settings, searchEngine: value })} />
+        </span>
+      }
     />
   );
 }
 
-type SuggestItem = {
-  kind: 'history' | 'bang' | 'remote' | 'search';
-  title: string;
-  subtitle?: string;
-  fill?: string;
-};
+const MAX_HOME_SUGGEST = 7;
 
-const MAX_HOME_SUGGEST = 6;
-
-function SuggestPortal({
+/** Suggestions open right under the field as one card with it (portal: widgets clip). */
+function SuggestCard({
   anchorEl,
-  suggestions,
-  idx,
-  setIdx,
+  rows,
+  active,
+  query,
+  reduced,
+  onHover,
   onPick,
-  onRemoveHistory,
+  onRemove,
 }: {
   anchorEl: HTMLElement | null;
-  suggestions: SuggestItem[];
-  idx: number;
-  setIdx: (i: number) => void;
-  onPick: (s: SuggestItem) => void;
-  onRemoveHistory: (title: string) => void;
+  rows: SuggestRow[];
+  active: number;
+  query: string;
+  reduced: boolean;
+  onHover: (i: number) => void;
+  onPick: (item: SuggestItem) => void;
+  onRemove: (item: SuggestItem) => void;
 }) {
-  const [box, setBox] = useState<{ left: number; top: number; width: number; maxH: number } | null>(
-    null,
-  );
+  const [box, setBox] = useState<{ left: number; top: number; width: number } | null>(null);
 
   useLayoutEffect(() => {
     if (!anchorEl) return;
     const update = () => {
       const r = anchorEl.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - r.bottom - 12;
-      const spaceAbove = r.top - 12;
-      const need = Math.min(suggestions.length, MAX_HOME_SUGGEST) * 36 + 8;
-      const maxH = Math.max(need, Math.min(need + 8, spaceBelow > need ? spaceBelow : spaceAbove));
-      const openUp = spaceBelow < need && spaceAbove > spaceBelow;
-      setBox({
-        left: r.left,
-        top: openUp ? Math.max(8, r.top - maxH - 6) : r.bottom + 6,
-        width: r.width,
-        maxH,
-      });
+      setBox({ left: r.left, top: r.bottom, width: r.width });
     };
     update();
+    const ro = new ResizeObserver(update);
+    ro.observe(anchorEl);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     return () => {
+      ro.disconnect();
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [anchorEl, suggestions.length]);
+  }, [anchorEl]);
 
-  if (!box || !suggestions.length) return null;
-
+  if (!box) return null;
   return createPortal(
-    <div
-      className="home-suggest home-suggest-portal"
-      style={{
-        position: 'fixed',
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        maxHeight: box.maxH,
-        zIndex: 80,
-        overflowY: 'auto',
-      }}
-      role="listbox"
-    >
-      {suggestions.slice(0, MAX_HOME_SUGGEST).map((s, i) => (
-        <button
-          key={`${s.kind}-${s.title}-${i}`}
-          type="button"
-          className={`home-suggest-row ${i === idx ? 'active' : ''}`}
-          onMouseDown={(e) => e.preventDefault()}
-          onMouseEnter={() => setIdx(i)}
-          onClick={() => onPick(s)}
+    <AnimatePresence>
+      {rows.length > 0 && (
+        <motion.div
+          key="home-suggest"
+          className="home-suggest-card"
+          style={{
+            position: 'fixed',
+            left: box.left,
+            top: box.top,
+            width: box.width,
+            maxHeight: Math.max(160, window.innerHeight - box.top - 16),
+          }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scaleY: 0.96 }}
+          animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scaleY: 1 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scaleY: 0.98 }}
+          transition={
+            reduced ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }
+          }
         >
-          <span className="home-suggest-ico">
-            {s.kind === 'bang' ? (
-              <Hash size={16} strokeWidth={1.6} />
-            ) : s.kind === 'history' ? (
-              <Clock3 size={16} strokeWidth={1.75} />
-            ) : (
-              <Search size={16} strokeWidth={1.75} />
-            )}
-          </span>
-          <span className="grow">
-            <span className="home-suggest-title">{s.title}</span>
-            {s.subtitle ? <span className="home-suggest-sub">{s.subtitle}</span> : null}
-          </span>
-          {s.kind === 'history' && (
-            <span
-              className="home-suggest-x"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveHistory(s.title);
-              }}
-            >
-              <X size={12} />
-            </span>
-          )}
-        </button>
-      ))}
-    </div>,
+          <SuggestList
+            rows={rows}
+            active={active}
+            query={query}
+            onHover={onHover}
+            onPick={onPick}
+            onRemove={onRemove}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }
@@ -212,10 +189,10 @@ export function SearchWidget({
   const patchSettings = useStore((s) => s.patchSettings);
 
   const [q, setQ] = useState('');
-  const [idx, setIdx] = useState(0);
+  /** Text typed before arrowing through the list (restored on Esc / ArrowUp past top). */
+  const typedRef = useRef('');
+  const [active, setActive] = useState(-1);
   const [focused, setFocused] = useState(false);
-  const [remoteSuggest, setRemoteSuggest] = useState<string[]>([]);
-  const [queryHistory, setQueryHistory] = useState<{ q: string; at: number }[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [inPreviewDom, setInPreviewDom] = useState(false);
@@ -225,145 +202,77 @@ export function SearchWidget({
   }, []);
 
   const inPreview = inert || inPreviewDom;
+  const typed = active >= 0 ? typedRef.current : q;
+  const { completion, items, remote, remove } = useSuggestions(typed, {
+    enabled: !inPreview && focused,
+  });
 
-  useEffect(() => {
-    if (inPreview || !settings.suggestHistory) {
-      setQueryHistory([]);
-      return;
-    }
-    let cancelled = false;
-    void window.shell?.historyList?.({ limit: 1 }).then((res) => {
-      if (!cancelled && Array.isArray(res?.queries)) setQueryHistory(res.queries);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [inPreview, settings.suggestHistory, focused, q]);
-
-  const removeHistory = (query: string) => {
-    void window.shell?.historyRemoveQuery?.(query);
-    setQueryHistory((prev) => prev.filter((h) => h.q !== query));
-  };
-
-  useEffect(() => {
-    if (inPreview) {
-      setRemoteSuggest([]);
-      return;
-    }
-    const t = q.trim();
-    if (
-      !settings.privacySearchSuggest ||
-      !settings.privacyAllowAppNetwork ||
-      t.length < 2 ||
-      t.startsWith('!') ||
-      /^https?:/i.test(t)
-    ) {
-      setRemoteSuggest([]);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void window.shell?.searchSuggest?.(t).then((list) => {
-        if (!cancelled && Array.isArray(list)) setRemoteSuggest(list.slice(0, 5));
-      });
-    }, 220);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [q, settings.privacySearchSuggest, settings.privacyAllowAppNetwork, inPreview]);
-
-  const suggestions = useMemo((): SuggestItem[] => {
+  const rows = useMemo(() => {
     if (inPreview) return [];
-    const t = q.trim().toLowerCase();
-    if (!t) {
-      if (!settings.suggestHistory) return [];
-      return queryHistory
-        .slice(0, MAX_HOME_SUGGEST)
-        .map((h) => ({ kind: 'history' as const, title: h.q }));
-    }
-    if (t.startsWith('!')) {
-      if (!settings.suggestBangs) return [];
-      const key = t.slice(1);
-      return bangs
-        .filter((b) => b.key.startsWith(key) || b.label.toLowerCase().includes(key))
-        .slice(0, MAX_HOME_SUGGEST)
-        .map((b) => ({
-          kind: 'bang' as const,
-          title: `!${b.key}`,
-          subtitle: b.label,
-          fill: `!${b.key} `,
-        }));
-    }
-    const hist = settings.suggestHistory
-      ? queryHistory
-          .filter((h) => h.q.toLowerCase().includes(t))
-          .slice(0, 3)
-          .map((h) => ({ kind: 'history' as const, title: h.q }))
-      : [];
-    const remote =
-      settings.privacySearchSuggest && settings.privacyAllowAppNetwork
-        ? remoteSuggest
-            .filter((s) => s.toLowerCase() !== t)
-            .slice(0, 3)
-            .map((s) => ({ kind: 'remote' as const, title: s }))
-        : [];
-    return [
-      {
-        kind: 'search' as const,
-        title: q.trim(),
-      },
-      ...hist,
-      ...remote,
-    ].slice(0, MAX_HOME_SUGGEST);
-  }, [
-    q,
-    queryHistory,
-    bangs,
-    settings.suggestHistory,
-    settings.suggestBangs,
-    settings.privacySearchSuggest,
-    settings.privacyAllowAppNetwork,
-    remoteSuggest,
-    inPreview,
-  ]);
+    const fill = completion?.fill;
+    const best: SuggestItem | null =
+      fill && typed.trim() && !/\s/.test(typed.trim())
+        ? { kind: 'completion', title: fill, fill, url: `https://${fill}` }
+        : null;
+    return buildSuggestRows({
+      best,
+      items,
+      remote,
+      max: MAX_HOME_SUGGEST,
+      skip: isSkippableSuggestUrl,
+    });
+  }, [inPreview, completion, items, remote, typed]);
 
-  const showSuggest = !inPreview && focused && suggestions.length > 0;
+  const showSuggest = !inPreview && focused && rows.length > 0;
   const placeholder = t('home.searchPlaceholder');
 
-  const run = (title?: string, fill?: string) => {
-    if (fill) {
-      setQ(fill);
-      return;
-    }
-    const raw = (title ?? q).trim();
-    if (!raw) return;
-    const url = normalizeInput(raw, settings, bangs);
-    onGo(url, raw.startsWith('http') ? undefined : raw);
+  const run = (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    const url = normalizeInput(text, settings, bangs);
+    onGo(url, /^https?:/i.test(text) ? undefined : text);
   };
 
-  const onPick = (s: SuggestItem) => {
-    if (s.kind === 'bang' && s.fill) setQ(s.fill);
-    else run(s.title);
+  const pick = (item: SuggestItem) => {
+    setActive(-1);
+    if (item.kind === 'tab' && item.tabId) {
+      const st = useStore.getState();
+      st.setActive(item.tabId);
+      st.setView('browser');
+      return;
+    }
+    if (item.kind === 'bang' && item.fill) {
+      setQ(item.fill);
+      typedRef.current = item.fill;
+      return;
+    }
+    if (item.url) {
+      onGo(item.url);
+      return;
+    }
+    run(item.fill || item.title);
+  };
+
+  const moveTo = (next: number) => {
+    if (active < 0) typedRef.current = q;
+    setActive(next);
+    if (next < 0) setQ(typedRef.current);
+    else {
+      const item = rows[next]?.item;
+      if (item) setQ(itemDisplay(item));
+    }
   };
 
   return (
     <form
       ref={formRef}
-      className={`home-search hw-search hw-size-${size} ${focused ? 'is-focus' : ''}`}
+      className={`home-search hw-search hw-size-${size} ${focused ? 'is-focus' : ''}${showSuggest ? ' is-open' : ''}`}
       style={{ width: '100%', minWidth: 'min(540px, 90vw)', maxWidth: '100%', boxSizing: 'border-box' }}
       onSubmit={(e) => {
         e.preventDefault();
-        const s = suggestions[idx];
-        if (s?.kind === 'bang' && s.fill && !q.trim().includes(' ')) {
-          setQ(s.fill);
-          return;
-        }
-        run(
-          s?.kind === 'search' || s?.kind === 'history' || s?.kind === 'remote'
-            ? s.title
-            : undefined,
-        );
+        const item = active >= 0 ? rows[active]?.item : null;
+        if (item) pick(item);
+        else run(q);
       }}
     >
       <div className="home-search-inner" ref={innerRef}>
@@ -382,7 +291,8 @@ export function SearchWidget({
           onChange={(e) => {
             if (inPreview) return;
             setQ(e.target.value);
-            setIdx(0);
+            typedRef.current = e.target.value;
+            setActive(-1);
           }}
           onFocus={() => {
             if (!inPreview) setFocused(true);
@@ -390,27 +300,53 @@ export function SearchWidget({
           onBlur={() => setTimeout(() => setFocused(false), 120)}
           onKeyDown={(e) => {
             if (inPreview) return;
-            if (e.key === 'ArrowDown') {
+            if (e.key === 'ArrowDown' && rows.length) {
               e.preventDefault();
-              setIdx((i) => Math.min(suggestions.length - 1, i + 1));
-            } else if (e.key === 'ArrowUp') {
+              moveTo(Math.min(rows.length - 1, active + 1));
+            } else if (e.key === 'ArrowUp' && rows.length) {
               e.preventDefault();
-              setIdx((i) => Math.max(0, i - 1));
-            } else if (e.key === 'Escape') setQ('');
+              moveTo(Math.max(-1, active - 1));
+            } else if (e.key === 'Tab' && !e.shiftKey && rows.length) {
+              // Tab completes the field with the highlighted (or best) suggestion.
+              const item = rows[Math.max(0, active)]?.item;
+              const text = item ? itemDisplay(item) : '';
+              if (text && text !== q) {
+                e.preventDefault();
+                setQ(text);
+                typedRef.current = text;
+                setActive(-1);
+              }
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              if (active >= 0) {
+                setActive(-1);
+                setQ(typedRef.current);
+              } else if (q) {
+                setQ('');
+                typedRef.current = '';
+              } else {
+                (e.target as HTMLInputElement).blur();
+              }
+            }
           }}
+          role="combobox"
+          aria-expanded={showSuggest}
+          aria-autocomplete="list"
           placeholder={placeholder}
           spellCheck={false}
         />
       </div>
 
-      {showSuggest && (
-        <SuggestPortal
+      {!inPreview && (
+        <SuggestCard
           anchorEl={innerRef.current}
-          suggestions={suggestions}
-          idx={idx}
-          setIdx={setIdx}
-          onPick={onPick}
-          onRemoveHistory={removeHistory}
+          rows={showSuggest ? rows : []}
+          active={active}
+          query={typed}
+          reduced={reduced}
+          onHover={(i) => setActive(i)}
+          onPick={pick}
+          onRemove={(item) => void remove(item)}
         />
       )}
     </form>
