@@ -918,6 +918,24 @@ function parseHost(url) {
 }
 
 /**
+ * YouTube player scriptlets must NOT run before the page: when ytInitialPlayerResponse
+ * loses adPlacements/adSlots before the player reads it, YouTube holds the video back
+ * (probe: set-constant at document_start → 0 ads but median start 6.9 s vs 2.0 s).
+ * Applied right after page scripts (Ghostery's path) the player has initialised and the
+ * ad fields are gone before any ad break: 0 ads, normal start. YouTube frames therefore
+ * get CSS at document_start and keep their scriptlets on the late path.
+ */
+function isLateScriptletHost(hostname) {
+  const h = String(hostname || '').toLowerCase();
+  return (
+    h === 'youtube.com' ||
+    h.endsWith('.youtube.com') ||
+    h === 'youtube-nocookie.com' ||
+    h.endsWith('.youtube-nocookie.com')
+  );
+}
+
+/**
  * Sync reply for the document_start preload: cosmetic CSS + scriptlets for this frame.
  * @param {{ frameId?: number, processId?: number }} event
  * @param {string} url
@@ -956,6 +974,10 @@ function getDocumentStartCosmetics(event, url) {
       callerContext: { frameId: event?.frameId, processId: event?.processId, lifecycle: 'start' },
     });
     if (!r || r.active === false) return empty;
+    if (isLateScriptletHost(hostname)) {
+      // Not marked served: Ghostery's first-run reply injects the scriptlets late.
+      return { styles: r.styles || '', scripts: [] };
+    }
     markServed();
     return { styles: r.styles || '', scripts: Array.isArray(r.scripts) ? r.scripts : [] };
   } catch (err) {
@@ -975,9 +997,25 @@ function installCosmeticDedupe(b) {
   const original = b.onInjectCosmeticFilters;
   b.onInjectCosmeticFilters = async (event, url, msg) => {
     if (msg === undefined) {
+      // Ghostery's preload is registered before ours, so its async request usually
+      // reaches main BEFORE our sync one — a served-map lookup missed and every scriptlet
+      // ran twice (early + late, double-wrapped fetch/XHR: ~+1.7 s to YouTube video
+      // start). Frames of sessions with the document_start preload are always served by
+      // it (same http/https frames), so Ghostery's first run is skipped there outright.
+      let ses = null;
+      try {
+        ses = event?.sender?.session || null;
+      } catch {
+        ses = null;
+      }
+      let lateHost = false;
+      try {
+        lateHost = isLateScriptletHost(new URL(String(url)).hostname);
+      } catch {
+        lateHost = false;
+      }
+      if (ses && docStartPreloadIds.has(ses) && !lateHost) return;
       const key = `${event?.processId}:${event?.frameId}`;
-      // Kept until the frame's next document overwrites it: duplicate Ghostery preloads
-      // (see dropStaleGhosteryPreloads) used to ask more than once per document.
       if (docStartServed.get(key) === url) return;
     }
     return original(event, url, msg);
