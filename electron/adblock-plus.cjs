@@ -41,6 +41,34 @@ const FILTER_LISTS = [
     url: 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt',
   },
   {
+    // Fastest-moving uBO fixes (YouTube changes land here first).
+    id: 'ublock-quick',
+    name: 'uBlock filters – Quick fixes',
+    url: 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt',
+  },
+  {
+    // annoyances.txt is only !#include lines (not followed by the engine) — use the parts.
+    id: 'ublock-annoyances-cookies',
+    name: 'uBlock Annoyances – cookies',
+    url: 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-cookies.txt',
+  },
+  {
+    id: 'ublock-annoyances',
+    name: 'uBlock Annoyances',
+    url: 'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-others.txt',
+  },
+  {
+    id: 'polish',
+    name: 'Polskie Filtry',
+    url: 'https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock.txt',
+  },
+  {
+    // uBO-specific part of Polskie Filtry (scriptlets), pulled in by !#include upstream.
+    id: 'polish-ublock',
+    name: 'Polskie Filtry – uBlock',
+    url: 'https://raw.githubusercontent.com/MajkiIT/polish-ads-filter/master/polish-adblock-filters/adblock_ublock.txt',
+  },
+  {
     id: 'peterlowe',
     name: "Peter Lowe's list",
     url: 'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext',
@@ -651,6 +679,9 @@ function cacheMetaPath() {
 function listsNeedRefresh() {
   try {
     const meta = JSON.parse(fs.readFileSync(cacheMetaPath(), 'utf8'));
+    // engine.bin built from another set of lists (lists added/toggled) → rebuild in the
+    // background; files already cached are reused, only new lists are downloaded.
+    if (JSON.stringify(meta.lists || []) !== JSON.stringify(activeListUrls())) return true;
     return Date.now() - (Number(meta.at) || 0) >= 24 * 60 * 60 * 1000;
   } catch {
     return true;
@@ -1382,7 +1413,11 @@ async function init(opts = {}) {
       blocker.__djxxrWired = false;
       blocker.__djxxrGate = false;
       wireBlockerEvents();
-      fs.writeFileSync(cacheMetaPath(), JSON.stringify({ at: Date.now() }), 'utf8');
+      fs.writeFileSync(
+        cacheMetaPath(),
+        JSON.stringify({ at: Date.now(), lists: activeListUrls() }),
+        'utf8',
+      );
 
       appliedCustomNetwork = [];
       appliedCustomCosmetic = [];
