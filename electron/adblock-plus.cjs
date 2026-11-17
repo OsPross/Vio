@@ -859,6 +859,158 @@ function saveEngineCache() {
   }
 }
 
+// —— document_start cosmetics (see adblock-document-start-preload.cjs) ——
+
+const DOC_START_PRELOAD = path.join(__dirname, 'adblock-document-start-preload.cjs');
+/** session → registered preload id */
+const docStartPreloadIds = new WeakMap();
+/** "processId:frameId" → url already served at document_start (Ghostery's first run is skipped). */
+const docStartServed = new Map();
+const DOC_START_SERVED_MAX = 500;
+
+let tldtsParse = null;
+/** tldts as resolved by Ghostery itself (transitive dependency, do not rely on hoisting). */
+function parseHost(url) {
+  if (!tldtsParse) {
+    try {
+      const from = path.dirname(require.resolve('@ghostery/adblocker-electron'));
+      tldtsParse = require(require.resolve('tldts-experimental', { paths: [from] })).parse;
+    } catch {
+      tldtsParse = (u) => {
+        const hostname = new URL(u).hostname;
+        return { hostname, domain: etld1(hostname) };
+      };
+    }
+  }
+  const p = tldtsParse(url);
+  return { hostname: p.hostname || '', domain: p.domain || '' };
+}
+
+/** Page host is on the user's allowlist (Settings → Adblock → exceptions). */
+function isUserExceptionPage(url) {
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  for (const raw of config.exceptions || []) {
+    const e = String(raw || '').trim().toLowerCase();
+    if (!e) continue;
+    let pat = e;
+    if (e.includes('/')) {
+      try {
+        pat = new URL(e.includes('://') ? e : 'https://' + e).hostname;
+      } catch {
+        continue;
+      }
+    }
+    if (hostMatchesPattern(host, pat.startsWith('*.') ? pat : '*.' + pat)) return true;
+  }
+  return false;
+}
+
+/**
+ * Sync reply for the document_start preload: cosmetic CSS + scriptlets for this frame.
+ * @param {{ frameId?: number, processId?: number }} event
+ * @param {string} url
+ * @returns {{ styles: string, scripts: string[] }}
+ */
+function getDocumentStartCosmetics(event, url) {
+  const empty = { styles: '', scripts: [] };
+  if (!blocker || !config.enabled || !config.cosmetic) return empty;
+  const u = String(url || '');
+  if (!/^https?:\/\//i.test(u) || u.length > 8192) return empty;
+  if (isUserExceptionPage(u)) return empty;
+  try {
+    const { hostname, domain } = parseHost(u);
+    const r = blocker.getCosmeticsFilters({
+      domain,
+      hostname,
+      url: u,
+      getBaseRules: true,
+      getInjectionRules: true,
+      getExtendedRules: false,
+      getRulesFromHostname: true,
+      getRulesFromDOM: false,
+      callerContext: { frameId: event?.frameId, processId: event?.processId, lifecycle: 'start' },
+    });
+    if (!r || r.active === false) return empty;
+    if (docStartServed.size >= DOC_START_SERVED_MAX) {
+      const first = docStartServed.keys().next().value;
+      docStartServed.delete(first);
+    }
+    docStartServed.set(`${event?.processId}:${event?.frameId}`, u);
+    return { styles: r.styles || '', scripts: Array.isArray(r.scripts) ? r.scripts : [] };
+  } catch (err) {
+    console.warn('[adblock+] document_start cosmetics', err && err.message);
+    return empty;
+  }
+}
+
+/**
+ * Ghostery's preload still asks for cosmetics after load. Its first-run reply (same CSS
+ * and scriptlets) is skipped for frames already served at document_start — scriptlets
+ * must not run twice. DOM-based updates (generic hide rules) keep going through.
+ */
+function installCosmeticDedupe(b) {
+  if (!b || b.__vioDocStartDedupe || typeof b.onInjectCosmeticFilters !== 'function') return;
+  b.__vioDocStartDedupe = true;
+  const original = b.onInjectCosmeticFilters;
+  b.onInjectCosmeticFilters = async (event, url, msg) => {
+    if (msg === undefined) {
+      const key = `${event?.processId}:${event?.frameId}`;
+      // Kept until the frame's next document overwrites it: duplicate Ghostery preloads
+      // (see dropStaleGhosteryPreloads) used to ask more than once per document.
+      if (docStartServed.get(key) === url) return;
+    }
+    return original(event, url, msg);
+  };
+}
+
+/**
+ * Ghostery registers its frame preload in enableBlockingInSession, but on an engine swap
+ * the new instance cannot disable the old context, so the old registration stayed and
+ * every frame ran 2–3 copies (each injecting cosmetics again). Drop them before enabling.
+ */
+function dropStaleGhosteryPreloads(ses) {
+  if (!ses || typeof ses.getPreloadScripts !== 'function') return;
+  try {
+    for (const p of ses.getPreloadScripts()) {
+      if (/adblocker-electron-preload/i.test(String(p.filePath || '')) && p.id) {
+        ses.unregisterPreloadScript(p.id);
+      }
+    }
+  } catch (err) {
+    console.warn('[adblock+] drop stale ghostery preloads', err && err.message);
+  }
+}
+
+function registerDocumentStartPreload(ses) {
+  if (!ses || docStartPreloadIds.has(ses) || typeof ses.registerPreloadScript !== 'function') return;
+  try {
+    const id = ses.registerPreloadScript({
+      type: 'frame',
+      id: 'vio-adblock-document-start',
+      filePath: DOC_START_PRELOAD,
+    });
+    docStartPreloadIds.set(ses, id || 'vio-adblock-document-start');
+  } catch (err) {
+    console.warn('[adblock+] document_start preload', err && err.message);
+  }
+}
+
+function unregisterDocumentStartPreload(ses) {
+  const id = ses && docStartPreloadIds.get(ses);
+  if (!id) return;
+  docStartPreloadIds.delete(ses);
+  try {
+    ses.unregisterPreloadScript(id);
+  } catch {
+    /* */
+  }
+}
+
 function wireBlockerEvents() {
   clearMatchDecisions();
   if (!blocker || blocker.__djxxrWired) return;
@@ -1131,6 +1283,7 @@ function enableGhostery(ses) {
     }
     // Free the single onBeforeRequest slot held by boot-gate (if any).
     clearBootGate(ses);
+    dropStaleGhosteryPreloads(ses);
     blocker.enableBlockingInSession(ghosteryFacade(ses));
     if (!ses.__djxxrFirstReqHook) {
       ses.__djxxrFirstReqHook = true;
