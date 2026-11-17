@@ -160,6 +160,19 @@ let customHosts = new Set();
 
 /** @type {import('@ghostery/adblocker').NetworkFilter[]} */
 let appliedBuiltinNetwork = [];
+/** Cosmetic part of the built-in rules (BUILTIN_SCRIPTLET_RULES). */
+let appliedBuiltinCosmetic = [];
+
+/**
+ * Vio's own additions on top of the lists. YouTube can still schedule a mid-roll through
+ * the ad-break service when the player response keeps adBreakHeartbeatParams after
+ * adPlacements/playerAds/adSlots are removed (seen 1 in 7 mid-video seeks). Applied on
+ * YouTube's late scriptlet path (see isLateScriptletHost), never at document_start.
+ */
+const BUILTIN_SCRIPTLET_RULES = [
+  'youtube.com,youtube-nocookie.com##+js(set-constant, ytInitialPlayerResponse.adBreakHeartbeatParams, undefined)',
+  'youtube.com,youtube-nocookie.com##+js(set-constant, playerResponse.adBreakHeartbeatParams, undefined)',
+];
 
 /**
  * Normalize host / wildcard pattern to comparable form.
@@ -261,6 +274,7 @@ function buildAllowlistRules() {
   }
   // Always keep consent hosts (consent loop) even if somehow missing above
   rules.push('@@||consent.google.com^', '@@||consent.youtube.com^', '@@||consent.google.pl^');
+  rules.push(...BUILTIN_SCRIPTLET_RULES);
   for (const ex of config.exceptions || []) {
     const e = String(ex || '').trim().toLowerCase();
     if (!e) continue;
@@ -810,7 +824,9 @@ function deserializeEngineFile(file, label) {
     const { parseFilters } = require('@ghostery/adblocker');
     const prev = readRulesSidecar(file);
     const prevCustom = parseFilters(prev ? prev.custom : '');
-    appliedBuiltinNetwork = prev ? parseFilters(prev.allow.join('\n')).networkFilters : [];
+    const prevBuiltin = parseFilters(prev ? prev.allow.join('\n') : '');
+    appliedBuiltinNetwork = prevBuiltin.networkFilters;
+    appliedBuiltinCosmetic = prevBuiltin.cosmeticFilters;
     appliedCustomNetwork = prevCustom.networkFilters;
     appliedCustomCosmetic = prevCustom.cosmeticFilters;
     refreshCustom();
@@ -1262,12 +1278,15 @@ function applyBuiltinAllowlist() {
   if (!blocker) return;
   try {
     const { parseFilters } = require('@ghostery/adblocker');
-    const { networkFilters } = parseFilters(buildAllowlistRules().join('\n'));
+    const { networkFilters, cosmeticFilters } = parseFilters(buildAllowlistRules().join('\n'));
     blocker.update({
       newNetworkFilters: networkFilters,
       removedNetworkFilters: appliedBuiltinNetwork,
+      newCosmeticFilters: cosmeticFilters,
+      removedCosmeticFilters: appliedBuiltinCosmetic,
     });
     appliedBuiltinNetwork = networkFilters;
+    appliedBuiltinCosmetic = cosmeticFilters;
   } catch (err) {
     console.warn('[adblock+] builtin allowlist', err.message || err);
   }
@@ -1445,6 +1464,7 @@ async function init(opts = {}) {
       appliedCustomNetwork = [];
       appliedCustomCosmetic = [];
       appliedBuiltinNetwork = [];
+      appliedBuiltinCosmetic = [];
       refreshCustom();
       applyCustomRulesToBlocker();
       // Serialize after rules are applied so the next boot can skip engine.update().
@@ -1467,6 +1487,7 @@ async function init(opts = {}) {
       appliedCustomNetwork = [];
       appliedCustomCosmetic = [];
       appliedBuiltinNetwork = [];
+      appliedBuiltinCosmetic = [];
       return { ok: Boolean(blocker), error: lastInitError, engine: blocker ? 'ghostery' : 'fallback-cosmetic' };
     }
   })();
