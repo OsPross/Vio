@@ -4,15 +4,85 @@ import { useT } from '../../../i18n';
 import { useStore, type UiLocale } from '../../../store';
 import { FieldRow, SettingsGroup, Toggle } from '../SettingsControls';
 
-export function GeneralSection() {
+/**
+ * General options, split across categories:
+ *  - general:   language, name, home page, startup, spell check
+ *  - downloads: where files go
+ *  - tabs:      picture-in-picture, link preview
+ *  - search:    how searches open
+ */
+export function GeneralSection({
+  part = 'general',
+}: {
+  part?: 'general' | 'downloads' | 'tabs' | 'search';
+}) {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const t = useT();
 
+  if (part === 'downloads') {
+    return (
+      <div className="settings-stack">
+        <SettingsGroup title={t('settings.general.downloads')}>
+          <Toggle
+            label={t('settings.general.askWhere')}
+            on={settings.downloadsAskWhere}
+            onChange={(v) => patchSettings({ downloadsAskWhere: v })}
+          />
+          <FieldRow label={t('settings.general.downloadsFolder')}>
+            <Input
+              value={settings.downloadsFolder || ''}
+              onChange={(e) => patchSettings({ downloadsFolder: e.target.value })}
+              placeholder="C:\\Users\\…\\Downloads"
+            />
+          </FieldRow>
+        </SettingsGroup>
+      </div>
+    );
+  }
+
+  if (part === 'tabs') {
+    return (
+      <div className="settings-stack">
+        <SettingsGroup title={t('settings.tabs.behavior')}>
+          <Toggle
+            label={t('settings.general.linkPreview')}
+            on={settings.linkPreviewEnabled !== false}
+            onChange={(v) => patchSettings({ linkPreviewEnabled: v })}
+          />
+          <Toggle
+            label={t('settings.general.autoPip')}
+            on={settings.autoPipOnTabSwitch}
+            onChange={(v) => patchSettings({ autoPipOnTabSwitch: v })}
+          />
+        </SettingsGroup>
+      </div>
+    );
+  }
+
+  if (part === 'search') {
+    return (
+      <div className="settings-stack">
+        <SettingsGroup title={t('settings.search.opening')}>
+          <Toggle
+            label={t('settings.general.newTabIsSearch')}
+            on={settings.newTabIsSearch}
+            onChange={(v) => patchSettings({ newTabIsSearch: v })}
+          />
+          <Toggle
+            label={t('settings.general.openSearchInNewTab')}
+            on={settings.openSearchInNewTab}
+            onChange={(v) => patchSettings({ openSearchInNewTab: v })}
+          />
+        </SettingsGroup>
+      </div>
+    );
+  }
+
   return (
     <div className="settings-stack">
       <SettingsGroup title={t('settings.general.app')}>
-        <FieldRow label={t('settings.general.uiLocale')} desc={t('settings.general.uiLocaleDesc')}>
+        <FieldRow label={t('settings.general.uiLocale')}>
           <Select
             aria-label={t('settings.general.uiLocale')}
             value={settings.uiLocale || 'pl'}
@@ -29,28 +99,18 @@ export function GeneralSection() {
             onChange={(e) => patchSettings({ appName: e.target.value })}
           />
         </FieldRow>
-        <FieldRow label={t('settings.general.homepage')} desc={t('settings.general.homepageDesc')}>
+        <FieldRow label={t('settings.general.homepage')}>
           <Input
             value={settings.homepage}
             onChange={(e) => patchSettings({ homepage: e.target.value })}
             placeholder="about:home"
           />
         </FieldRow>
-      </SettingsGroup>
-
-      <SettingsGroup title={t('settings.general.downloads')}>
         <Toggle
-          label={t('settings.general.askWhere')}
-          on={settings.downloadsAskWhere}
-          onChange={(v) => patchSettings({ downloadsAskWhere: v })}
+          label={t('settings.perf.spellcheck')}
+          on={settings.perfSpellcheck}
+          onChange={(v) => patchSettings({ perfSpellcheck: v })}
         />
-        <FieldRow label={t('settings.general.downloadsFolder')}>
-          <Input
-            value={settings.downloadsFolder || ''}
-            onChange={(e) => patchSettings({ downloadsFolder: e.target.value })}
-            placeholder="e.g. C:\\Users\\…\\Downloads"
-          />
-        </FieldRow>
       </SettingsGroup>
 
       <SettingsGroup title={t('settings.general.behavior')}>
@@ -84,29 +144,9 @@ export function GeneralSection() {
           </FieldRow>
         )}
         <Toggle
-          label={t('settings.general.newTabIsSearch')}
-          on={settings.newTabIsSearch}
-          onChange={(v) => patchSettings({ newTabIsSearch: v })}
-        />
-        <Toggle
-          label={t('settings.general.openSearchInNewTab')}
-          on={settings.openSearchInNewTab}
-          onChange={(v) => patchSettings({ openSearchInNewTab: v })}
-        />
-        <Toggle
           label={t('settings.general.openExternalInApp')}
           on={settings.openExternalInApp}
           onChange={(v) => patchSettings({ openExternalInApp: v })}
-        />
-        <Toggle
-          label={t('settings.general.autoPip')}
-          on={settings.autoPipOnTabSwitch}
-          onChange={(v) => patchSettings({ autoPipOnTabSwitch: v })}
-        />
-        <Toggle
-          label={t('settings.general.linkPreview')}
-          on={settings.linkPreviewEnabled !== false}
-          onChange={(v) => patchSettings({ linkPreviewEnabled: v })}
         />
       </SettingsGroup>
     </div>

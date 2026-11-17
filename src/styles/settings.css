@@ -2,7 +2,7 @@
 
 .settings-page {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
@@ -1236,4 +1236,144 @@
   .settings-page .sg {
     margin-top: 18px;
   }
+}
+
+/* ——————————————————————————————————————————————
+   Settings rebuild: inset groups, category search
+   —————————————————————————————————————————————— */
+
+/* Group title is now an <h3>; quiet, sentence case, above the rounded group. */
+.settings-page h3.sg-label {
+  margin: 0 0 7px 14px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fg-2);
+}
+
+/* iOS inset grouped: one soft filled card per group, hairline between rows. */
+.settings-page .sg-block {
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  background: color-mix(in srgb, var(--bg-elev) 72%, transparent);
+}
+[data-theme='paper'] .settings-page .sg-block {
+  background: color-mix(in srgb, var(--bg-elev) 88%, #fff 12%);
+}
+
+.settings-page .settings-anchor {
+  scroll-margin-top: 16px;
+}
+.settings-page [data-settings-anchor] {
+  scroll-margin-top: 16px;
+}
+
+/* —— Search field in the category list —— */
+.settings-page .settings-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  margin: 0 0 12px;
+  padding: 0 8px 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  color: var(--fg-3);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.settings-page .settings-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+.settings-page .settings-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.settings-page .settings-search input::placeholder {
+  color: var(--fg-3);
+}
+.settings-page .settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.settings-page .settings-search-clear {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  color: var(--fg);
+}
+
+/* —— Search results —— */
+.settings-page .settings-search-results {
+  max-width: 720px;
+}
+.settings-page .settings-search-cat + .settings-search-cat {
+  margin-top: 30px;
+}
+.settings-page .settings-search-cat-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.settings-page mark {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+/* Only matching rows render (tagged data-srow); custom content (lists, pickers, panels)
+   shows only when its group title matches. Empty groups and categories are hidden. */
+.settings-search-results .sg:not([data-match]) .sg-block > :not([data-srow]):not(.sfold) {
+  display: none;
+}
+.settings-search-results .sg:not([data-match]) .sfold-body > :not([data-srow]) {
+  display: none;
+}
+.settings-search-results .sg:not([data-match]):not(:has([data-srow])) {
+  display: none;
+}
+.settings-search-results .sg:not([data-match]) .sfold:not(:has([data-srow])) {
+  display: none;
+}
+.settings-search-results .settings-search-cat:not(:has([data-srow], .sg[data-match])) {
+  display: none;
+}
+.settings-page .settings-search-empty {
+  display: none;
+  margin: 8px 0 0;
+  color: var(--fg-3);
+  font-size: var(--text-sm);
+}
+.settings-search-results:not(:has([data-srow], .sg[data-match])) + .settings-search-empty {
+  display: block;
+}
+
+/* Field rows: label left, control right (like any other row). Only multi-line fields
+   (textarea) keep the stacked layout. */
+.settings-page .sr-field:not(:has(textarea)) {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 300px);
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.settings-page .sr-field:not(:has(textarea)) .sr-control {
+  width: 100%;
+  justify-self: end;
 }

@@ -17,7 +17,7 @@ type DevSyncCheck = {
   commits?: DevSyncCommit[];
 };
 
-export function AdvancedSection() {
+export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'about' } = {}) {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const resetSettings = useStore((s) => s.resetSettings);
@@ -116,6 +116,7 @@ export function AdvancedSection() {
 
   return (
     <div className="settings-stack">
+      {part === 'about' && (
       <SettingsGroup title={t('settings.advanced.status')}>
         <FieldRow label={t('settings.advanced.currentEngine')}>
           <Input readOnly value={settings.searchEngine} />
@@ -125,6 +126,8 @@ export function AdvancedSection() {
         </FieldRow>
         <p className="snote">{t('settings.advanced.shortcutsNote')}</p>
       </SettingsGroup>
+      )}
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.advanced.devtools')}>
         <Toggle
           label={t('settings.advanced.allowInspect')}
@@ -133,6 +136,8 @@ export function AdvancedSection() {
           onChange={(v) => patchSettings({ allowInspect: v })}
         />
       </SettingsGroup>
+      )}
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.advanced.soul')}>
         <Toggle
           label={t('settings.advanced.automationEnabled')}
@@ -142,8 +147,9 @@ export function AdvancedSection() {
         />
         {settings.automationEnabled && <SoulLog />}
       </SettingsGroup>
+      )}
 
-      {devSyncOn && (
+      {part === 'advanced' && devSyncOn && (
         <SettingsGroup title={t('settings.advanced.devCollab')}>
           <p className="snote">{t('settings.advanced.devCollabNote')}</p>
           <Row label={t('settings.advanced.checkRemote')}>
@@ -174,6 +180,7 @@ export function AdvancedSection() {
         </SettingsGroup>
       )}
 
+      {part === 'about' && (
       <SettingsGroup title={t('settings.advanced.updates')}>
         <p className="snote">{t('settings.advanced.updatesNote')}</p>
         <Row label={t('settings.advanced.checkUpdates')}>
@@ -193,7 +200,9 @@ export function AdvancedSection() {
         </Row>
         {updMsg && <p className="snote">{updMsg}</p>}
       </SettingsGroup>
+      )}
 
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.advanced.reset')}>
         <Row label={t('settings.advanced.resetAllLabel')}>
           <button
@@ -207,6 +216,7 @@ export function AdvancedSection() {
           </button>
         </Row>
       </SettingsGroup>
+      )}
     </div>
   );
 }

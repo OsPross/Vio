@@ -6,7 +6,7 @@ import { SEARCH_ENGINES, useStore, type SearchEngine, type SearchLanguage } from
 import { useT } from '../../../i18n';
 import { FieldRow, Row, SettingsDisclosure, SettingsGroup, Toggle } from '../SettingsControls';
 
-export function SearchSection() {
+export function SearchSection({ part = 'search' }: { part?: 'search' | 'tor' } = {}) {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const bangs = useStore((s) => s.bangs);
@@ -23,6 +23,7 @@ export function SearchSection() {
 
   return (
     <div className="settings-stack">
+      {part === 'search' && (
       <SettingsGroup title={t('settings.search.engineGroup')}>
         <Row label={t('settings.search.engine')}>
           <Select
@@ -95,7 +96,9 @@ export function SearchSection() {
           />
         </Row>
       </SettingsGroup>
+      )}
 
+      {part === 'tor' && (
       <SettingsGroup title={t('settings.search.torMode')}>
         <p className="tor-settings-note">{t('settings.search.torNote1')}</p>
         <p className="tor-settings-note" style={{ marginTop: 8 }}>
@@ -195,7 +198,9 @@ export function SearchSection() {
           {t('settings.search.torDnsNote')}
         </p>
       </SettingsGroup>
+      )}
 
+      {part === 'search' && (
       <SettingsGroup title={t('settings.search.suggestions')}>
         <Toggle
           label={t('settings.search.suggestHistory')}
@@ -208,7 +213,9 @@ export function SearchSection() {
           onChange={(v) => patchSettings({ suggestBangs: v })}
         />
       </SettingsGroup>
+      )}
 
+      {part === 'search' && (
       <SettingsGroup title={t('settings.search.bangs')}>
         <SettingsDisclosure
           title={t('settings.search.yourBangs')}
@@ -275,6 +282,7 @@ export function SearchSection() {
           </div>
         </SettingsDisclosure>
       </SettingsGroup>
+      )}
     </div>
   );
 }

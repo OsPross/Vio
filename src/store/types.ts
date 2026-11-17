@@ -357,5 +357,9 @@ export type SettingsTab =
   | 'adblock'
   | 'passwords'
   | 'performance'
-  | 'resources'
-  | 'advanced';
+  | 'resources'
+  | 'advanced'
+  | 'tabs'
+  | 'downloads'
+  | 'extensions'
+  | 'about';

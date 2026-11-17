@@ -160,7 +160,6 @@ export function AppearanceSection() {
       <SettingsGroup title={t('settings.look.sounds')}>
         <Toggle
           label={t('settings.look.soundsEnable')}
-          hint={t('settings.look.soundsEnableHint')}
           on={!!settings.uiSoundsEnabled}
           onChange={(v) => patchSettings({ uiSoundsEnabled: v })}
         />
@@ -245,7 +244,8 @@ export function AppearanceSection() {
         <Toggle
           label={t('settings.look.uiMotion')}
           on={settings.uiMotion}
-          onChange={(v) => patchSettings({ uiMotion: v })}
+          // One switch for animations: also clears the old Performance "reduce animations" flag.
+          onChange={(v) => patchSettings({ uiMotion: v, perfReduceMotion: !v })}
         />
         <Row label={t('settings.look.uiDensity')}>
           <Segmented

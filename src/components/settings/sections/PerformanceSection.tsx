@@ -4,7 +4,7 @@ import { Select } from '../../ui/Select';
 import { useT } from '../../../i18n';
 import { Row, SettingsGroup, SliderRow, Toggle } from '../SettingsControls';
 
-export function PerformanceSection() {
+export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'advanced' } = {}) {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
@@ -29,6 +29,7 @@ export function PerformanceSection() {
 
   return (
     <div className="settings-stack">
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.perf.profileStatus')}>
         {mem && (
           <Row label={t('settings.perf.workingSet')}>
@@ -57,7 +58,9 @@ export function PerformanceSection() {
           />
         </Row>
       </SettingsGroup>
+      )}
 
+      {part === 'tabs' && (
       <SettingsGroup title={t('settings.perf.memoryTabs')}>
         <Toggle
           label={t('settings.perf.lazyTabs')}
@@ -114,20 +117,10 @@ export function PerformanceSection() {
             ]}
           />
         </Row>
-        <SliderRow
-          label={t('settings.perf.cacheLimit')}
-          value={`${settings.perfCacheMb} MB`}
-          min={64}
-          max={1024}
-          step={32}
-          valueNum={settings.perfCacheMb}
-          onChange={(n) => {
-            patchSettings({ perfCacheMb: n });
-            void window.shell?.perfApplySession?.({ cacheMb: n });
-          }}
-        />
       </SettingsGroup>
+      )}
 
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.perf.cpuRender')}>
         <Toggle
           label={t('settings.perf.hwAccel')}
@@ -158,11 +151,6 @@ export function PerformanceSection() {
           }}
         />
         <Toggle
-          label={t('settings.perf.reduceAnim')}
-          on={settings.perfReduceMotion}
-          onChange={(v) => patchSettings({ perfReduceMotion: v, uiMotion: !v })}
-        />
-        <Toggle
           label={t('settings.perf.lowPowerClock')}
           on={settings.perfLowPowerClock}
           onChange={(v) => patchSettings({ perfLowPowerClock: v })}
@@ -172,14 +160,23 @@ export function PerformanceSection() {
           on={settings.perfBlockHeavyMedia}
           onChange={(v) => patchSettings({ perfBlockHeavyMedia: v })}
         />
-        <Toggle
-          label={t('settings.perf.spellcheck')}
-          on={settings.perfSpellcheck}
-          onChange={(v) => patchSettings({ perfSpellcheck: v })}
-        />
       </SettingsGroup>
+      )}
 
+      {part === 'advanced' && (
       <SettingsGroup title={t('settings.perf.tools')}>
+        <SliderRow
+          label={t('settings.perf.cacheLimit')}
+          value={`${settings.perfCacheMb} MB`}
+          min={64}
+          max={1024}
+          step={32}
+          valueNum={settings.perfCacheMb}
+          onChange={(n) => {
+            patchSettings({ perfCacheMb: n });
+            void window.shell?.perfApplySession?.({ cacheMb: n });
+          }}
+        />
         <Row label={t('settings.perf.sessionCache')}>
           <button
             type="button"
@@ -210,6 +207,7 @@ export function PerformanceSection() {
         {cacheMsg && <p className="snote">{cacheMsg}</p>}
         {restartHint && <p className="snote warn">{t('settings.perf.restartHint')}</p>}
       </SettingsGroup>
+      )}
     </div>
   );
 }
