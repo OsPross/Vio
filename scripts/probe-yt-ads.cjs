@@ -41,6 +41,8 @@ const PAGE_PROBE = `(function () {
     var adUi = !!document.querySelector('.ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-text, .ytp-ad-preview-container, .ytp-ad-skip-button-container, .ytp-skip-ad-button, .video-ads .ytp-ad-module *');
     return {
       host: location.host,
+      mark: String(window.__vioDocStartMark || ''),
+      docStart: (function () { var d = Object.getOwnPropertyDescriptor(window, 'ytInitialPlayerResponse'); return !!(d && typeof d.get === 'function'); })(),
       adShowing: !!(p && p.classList.contains('ad-showing')),
       adUi: adUi,
       planned: Math.max(count(pr, 'adPlacements'), count(init, 'adPlacements')) + Math.max(count(pr, 'playerAds'), count(init, 'playerAds')) + Math.max(count(pr, 'adSlots'), count(init, 'adSlots')),
@@ -118,6 +120,7 @@ async function run(getMainWindow) {
           startMs: null,
           stuck: false,
           consent: false,
+          docStart: false,
           blocked: 0,
         };
         while (Date.now() - t0 < MAX_WAIT_MS) {
@@ -130,6 +133,7 @@ async function run(getMainWindow) {
           })()`).catch(() => null);
           if (!s || s.err) continue;
           if (/consent\./.test(s.host)) row.consent = true;
+          if (s.docStart) row.docStart = true;
           if (s.adShowing || s.adUi) row.adSeen = true;
           row.adPlanned = Math.max(row.adPlanned, s.planned || 0);
           if (s.enforcement) row.enforcement = true;
@@ -173,7 +177,7 @@ async function run(getMainWindow) {
     console.log(
       `[yt-ads] SUMMARY ${label}/${mode}: runs=${r.length} adSeen=${r.filter((x) => x.adSeen).length}` +
         ` adPlanned=${r.filter((x) => x.adPlanned > 0).length} warning=${r.filter((x) => x.enforcement).length}` +
-        ` stuck=${r.filter((x) => x.stuck).length} consent=${r.filter((x) => x.consent).length}` +
+        ` stuck=${r.filter((x) => x.stuck).length} docStart=${r.filter((x) => x.docStart).length} consent=${r.filter((x) => x.consent).length}` +
         ` startMedianMs=${starts.length ? starts[Math.floor(starts.length / 2)] : 'n/a'}` +
         ` blockedAvg=${Math.round(r.reduce((a, x) => a + x.blocked, 0) / Math.max(1, r.length))}`,
     );
