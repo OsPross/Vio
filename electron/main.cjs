@@ -520,6 +520,16 @@ app.whenReady().then(async () => {
     } catch (err) {
       console.error('[measure-yt] failed to start', err);
     }
+  } else if (!app.isPackaged && process.env.YT_AD_PROBE === '1') {
+    try {
+      const probe = require('../scripts/probe-yt-ads.cjs');
+      void probe
+        .run(() => mainWindow)
+        .catch((err) => console.error('[yt-ads] failed', err))
+        .finally(() => setTimeout(() => app.quit(), 800));
+    } catch (err) {
+      console.error('[yt-ads] failed to start', err);
+    }
   } else if (!app.isPackaged && process.env.CAPTURE_NOTES === '1') {
     try {
       const cap = require('../scripts/capture-notes-layout.cjs');
