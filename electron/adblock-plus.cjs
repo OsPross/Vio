@@ -941,6 +941,40 @@ function parseHost(url) {
  * ad fields are gone before any ad break: 0 ads, normal start. YouTube frames therefore
  * get CSS at document_start and keep their scriptlets on the late path.
  */
+/**
+ * Runs at document_start on YouTube frames (main world). Leaves ytInitialPlayerResponse
+ * untouched at the moment the page assigns it (removing ad fields before that is what
+ * makes YouTube hold playback) and clears the ad fields in the microtask right after the
+ * assigning script — deterministic, before the player initialises. The late uBO
+ * scriptlets still follow; this only closes the cold-start race where they arrived after
+ * the player had scheduled a mid-roll.
+ */
+const YOUTUBE_DEFERRED_PRUNE = `(function () {
+  try {
+    if (window.__vioYtDeferredPrune) return;
+    window.__vioYtDeferredPrune = true;
+    var KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
+    var prune = function (o) {
+      if (!o || typeof o !== 'object') return;
+      for (var i = 0; i < KEYS.length; i++) {
+        try { if (o[KEYS[i]] !== undefined) o[KEYS[i]] = undefined; } catch (e) {}
+      }
+    };
+    var d = Object.getOwnPropertyDescriptor(window, 'ytInitialPlayerResponse');
+    if (d && !d.configurable) return;
+    var cur = d ? d.value : undefined;
+    Object.defineProperty(window, 'ytInitialPlayerResponse', {
+      configurable: true,
+      enumerable: true,
+      get: function () { return cur; },
+      set: function (v) {
+        cur = v;
+        Promise.resolve().then(function () { prune(cur); });
+      },
+    });
+  } catch (e) {}
+})();`;
+
 function isLateScriptletHost(hostname) {
   const h = String(hostname || '').toLowerCase();
   return (
@@ -991,8 +1025,8 @@ function getDocumentStartCosmetics(event, url) {
     });
     if (!r || r.active === false) return empty;
     if (isLateScriptletHost(hostname)) {
-      // Not marked served: Ghostery's first-run reply injects the scriptlets late.
-      return { styles: r.styles || '', scripts: [] };
+      // Not marked served: Ghostery's first-run reply injects the uBO scriptlets late.
+      return { styles: r.styles || '', scripts: [YOUTUBE_DEFERRED_PRUNE] };
     }
     markServed();
     return { styles: r.styles || '', scripts: Array.isArray(r.scripts) ? r.scripts : [] };
