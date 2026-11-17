@@ -142,8 +142,8 @@ export function SuggestList({
               <span className="vsuggest-title">
                 {item.kind === 'completion' && completionSuffix ? (
                   <>
-                    <span>{query}</span>
-                    <mark>{completionSuffix}</mark>
+                    <mark>{query}</mark>
+                    <span>{completionSuffix}</span>
                   </>
                 ) : (
                   <Highlighted text={copy.title} query={query} />

@@ -141,9 +141,11 @@
   color: var(--fg-3);
 }
 
-/* Focus: soft accent border, no thick ring. */
-.home-search.is-focus .home-search-inner,
-.home-search .home-search-inner:focus-within {
+/* Focus: soft accent border, no thick ring (beats the older motion.css ring). */
+html .home-search.is-focus .home-search-inner,
+html .motion-on .home-search.is-focus .home-search-inner,
+html .home-search .home-search-inner:focus-within {
+  outline: none;
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
   box-shadow: var(--shadow-soft);
 }
