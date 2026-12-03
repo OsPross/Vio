@@ -18,7 +18,6 @@ const EXTRA_WIDGET_TYPES = new Set<HomeWidgetType>([
   'recent',
   'downloads',
   'resources',
-  'spotify',
 ]);
 
 function isExtraWidgetType(t: string): t is HomeWidgetType {
@@ -40,14 +39,10 @@ const widgetUid = () => `w-${Math.random().toString(36).slice(2, 10)}`;
 
 const SIZE_W_CELLS: Record<HomeWidgetSize, number> = { S: 28, M: 38, L: 58 }; // ~220/300/460 at 8px
 const SIZE_H_CELLS: Record<HomeWidgetSize, number> = { S: 18, M: 20, L: 22 };
-/** Spotify — szersza / niższa karta (landscape), bez pustego dołu. */
-const SPOTIFY_W_CELLS: Record<HomeWidgetSize, number> = { S: 34, M: 44, L: 58 }; // ~272/352/464
-const SPOTIFY_H_CELLS: Record<HomeWidgetSize, number> = { S: 19, M: 20, L: 24 }; // 152/160/192 — row + seek + controls (+ volume on L)
 
 const RESOURCES_H_CELLS: Record<HomeWidgetSize, number> = { S: 13, M: 14, L: 15 }; // two stat columns, no rings
 
 export function widgetSizeCells(size: HomeWidgetSize, type?: HomeWidgetType) {
-  if (type === 'spotify') return { w: SPOTIFY_W_CELLS[size], h: SPOTIFY_H_CELLS[size] };
   if (type === 'resources') return { w: SIZE_W_CELLS[size], h: RESOURCES_H_CELLS[size] };
   return { w: SIZE_W_CELLS[size], h: SIZE_H_CELLS[size] };
 }

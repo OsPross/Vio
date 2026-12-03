@@ -125,8 +125,7 @@ export type HomeWidgetType =
   | 'calendar'
   | 'recent'
   | 'downloads'
-  | 'resources'
-  | 'spotify';
+  | 'resources';
 
 export type HomeWidgetSize = 'S' | 'M' | 'L';
 export type HomeWidgetAnchor = 'center' | 'left' | 'right';

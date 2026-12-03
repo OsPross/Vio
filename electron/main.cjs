@@ -376,6 +376,14 @@ app.whenReady().then(async () => {
     } catch (err) {
       console.warn('[boot] deferred data init', err && err.message);
     }
+    // The Spotify widget was removed: drop its saved (encrypted) tokens from the profile.
+    for (const name of ['spotify-auth.json', 'spotify-auth.json.tmp']) {
+      try {
+        fs.rmSync(path.join(app.getPath('userData'), name), { force: true });
+      } catch (err) {
+        console.warn('[boot] remove old Spotify data', err && err.message);
+      }
+    }
     try {
       torDaemon.removeAutostartShortcuts();
     } catch (e) {
@@ -752,7 +760,6 @@ require('./ipc/register-passwords.cjs').register(ipcDeps);
 require('./ipc/register-metrics.cjs').register(ipcDeps);
 require('./ipc/register-dev-sync.cjs').register(ipcDeps);
 require('./ipc/register-updater.cjs').register(ipcDeps);
-require('./ipc/register-spotify.cjs').register(ipcDeps);
 try {
   require('./ipc/register-automation.cjs').register(ipcDeps);
 } catch (err) {

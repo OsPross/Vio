@@ -9,7 +9,7 @@ import { WidgetFrame } from './WidgetFrame';
 export function widgetPreviewDims(size: WidgetSizeId, type?: HomeWidgetType) {
   const cells = widgetSizeCells(size, type);
   return {
-    width: type === 'spotify' ? cells.w * HOME_GRID_PX : sizePx(size),
+    width: sizePx(size),
     height: cells.h * HOME_GRID_PX,
   };
 }

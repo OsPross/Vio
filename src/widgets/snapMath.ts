@@ -21,10 +21,6 @@ const EDGE_PAD = 20;
 
 export function sizeToPx(size: HomeWidgetSize, type?: HomeWidget['type']) {
   const cells = widgetSizeCells(size, type);
-  // Spotify ma własne proporcje (szersza / niższa); reszta — jak w registry ≈ cells×grid
-  if (type === 'spotify') {
-    return { w: cells.w * HOME_GRID_PX, h: cells.h * HOME_GRID_PX };
-  }
   return { w: sizePx(size), h: cells.h * HOME_GRID_PX };
 }
 

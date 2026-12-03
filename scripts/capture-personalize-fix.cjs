@@ -67,7 +67,6 @@ app.whenReady().then(async () => {
           homeWidgets: [
             { id: 'w-wx', type: 'weather', size: 'M', anchor: 'nw', x: 24, y: 90, settings: { location: 'Warszawa', lat: 52.23, lon: 21.01 } },
             { id: 'w-res', type: 'resources', size: 'M', anchor: 'ne', x: 24, y: 90, settings: {} },
-            { id: 'w-sp', type: 'spotify', size: 'M', anchor: 'sw', x: 24, y: 28, settings: {} },
             { id: 'w-td', type: 'todo', size: 'M', anchor: 'se', x: 24, y: 28, settings: {} },
           ],
           uiSoundsEnabled: true,
@@ -93,7 +92,6 @@ app.whenReady().then(async () => {
           homeWidgets: [
             { id: 'w-wx', type: 'weather', size: 'M', anchor: 'nw', x: 24, y: 90, settings: { location: 'Warszawa', lat: 52.23, lon: 21.01 } },
             { id: 'w-res', type: 'resources', size: 'M', anchor: 'ne', x: 24, y: 90, settings: {} },
-            { id: 'w-sp', type: 'spotify', size: 'M', anchor: 'sw', x: 24, y: 28, settings: {} },
             { id: 'w-td', type: 'todo', size: 'M', anchor: 'se', x: 24, y: 28, settings: {} },
           ],
         });

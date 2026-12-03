@@ -97,7 +97,6 @@ app.whenReady().then(async () => {
           homeWidgets: [
             { id: 'w-wx', type: 'weather', size: 'M', anchor: 'left', x: 0, y: 8, settings: { location: 'Warszawa', lat: 52.23, lon: 21.01 } },
             { id: 'w-res', type: 'resources', size: 'M', anchor: 'right', x: 0, y: 8, settings: {} },
-            { id: 'w-sp', type: 'spotify', size: 'M', anchor: 'left', x: 0, y: 60, settings: {} },
             { id: 'w-td', type: 'todo', size: 'M', anchor: 'right', x: 0, y: 60, settings: {} },
           ],
         });

@@ -74,13 +74,6 @@ export function getWidgetRegistry(): Record<HomeWidgetType, WidgetMeta> {
       sizes: SML,
       defaultSize: 'M',
     },
-    spotify: {
-      type: 'spotify',
-      label: t('widgets.spotify'),
-      description: t('widgets.spotifyDesc'),
-      sizes: SML,
-      defaultSize: 'M',
-    },
   };
 }
 

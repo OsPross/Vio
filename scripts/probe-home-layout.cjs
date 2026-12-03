@@ -30,7 +30,6 @@ app.whenReady().then(async () => {
       homeWidgets: [
         { id: 'w-wx', type: 'weather', size: 'M', anchor: 'left', x: 0, y: 6, settings: { location: 'Warszawa' } },
         { id: 'w-res', type: 'resources', size: 'M', anchor: 'right', x: 0, y: 6, settings: {} },
-        { id: 'w-sp', type: 'spotify', size: 'M', anchor: 'left', x: 0, y: 40, settings: {} },
         { id: 'w-td', type: 'todo', size: 'M', anchor: 'right', x: 0, y: 40, settings: {} },
       ],
     });
@@ -55,7 +54,6 @@ app.whenReady().then(async () => {
       ...box('.hw-type-resources .hw-frame-body'),
       ...box('.hw-resources'),
       ...box('.hw-resources-inner'),
-      ...box('.hw-type-spotify'),
       ...box('.hw-canvas'),
     ];
   })()`);

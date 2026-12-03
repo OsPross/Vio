@@ -20,13 +20,11 @@ import {
 } from '../../../store';
 import { PzSection } from './PzRows';
 import { WIDGET_REGISTRY } from '../../../widgets/registry';
-import { SpotifyGlyph } from '../../../widgets/SpotifyGlyph';
 import { Segmented, Switch } from '../../ui';
 import { useT } from '../../../i18n';
 
-const CATALOG: { type: HomeWidgetType; icon: LucideIcon | null; tint: string }[] = [
+const CATALOG: { type: HomeWidgetType; icon: LucideIcon; tint: string }[] = [
   { type: 'weather', icon: CloudSun, tint: '#4da3ff' },
-  { type: 'spotify', icon: null, tint: '#1db954' },
   { type: 'resources', icon: Cpu, tint: '#8e7cf0' },
   { type: 'notes', icon: StickyNote, tint: '#f2b630' },
   { type: 'todo', icon: ListChecks, tint: '#ff7a59' },
@@ -122,7 +120,7 @@ export function WidgetsTab({ onEditOnPage }: { onEditOnPage: () => void }) {
             <div key={type} className={`pz-widget${on ? ' on' : ''}`}>
               <div className="pz-widget-top">
                 <span className="pz-widget-ico" style={{ color: tint, background: `${tint}1f` }}>
-                  {Icon ? <Icon size={17} strokeWidth={1.75} /> : <SpotifyGlyph size={17} />}
+                  <Icon size={17} strokeWidth={1.75} />
                 </span>
                 <span className="pz-widget-copy">
                   <strong>{meta.label}</strong>

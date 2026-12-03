@@ -47,8 +47,6 @@ import { CalendarWidget } from './CalendarWidget';
 import { RecentWidget } from './RecentWidget';
 import { DownloadsWidget } from './DownloadsWidget';
 import { ResourcesWidget } from './ResourcesWidget';
-import { SpotifyWidget } from './SpotifyWidget';
-import { SpotifyGlyph } from './SpotifyGlyph';
 import { ClockWidget } from './ClockWidget';
 import { SearchWidget } from './SearchWidget';
 import { ShortcutsWidget } from './ShortcutsWidget';
@@ -82,7 +80,6 @@ export const WIDGET_ICONS: Record<HomeWidgetType, WidgetFrameIcon> = {
   recent: History,
   downloads: Download,
   resources: Cpu,
-  spotify: SpotifyGlyph,
 };
 
 const CHROME_ICONS: Record<HomeChromeId, LucideIcon> = {
@@ -131,20 +128,6 @@ export function WidgetBody({
       return <DownloadsWidget size={size} preview={preview} />;
     case 'resources':
       return <ResourcesWidget size={size} preview={preview} />;
-    case 'spotify':
-      return (
-        <SpotifyWidget
-          widget={widget}
-          size={size}
-          preview={preview}
-          onGo={onGo}
-          onPatchSettings={
-            onPatchWidgetSettings
-              ? (settings) => onPatchWidgetSettings(widget.id, settings)
-              : undefined
-          }
-        />
-      );
     default:
       return null;
   }
@@ -730,7 +713,7 @@ export function WidgetStrip({
           const meta = WIDGET_REGISTRY[w.type];
           const Icon = WIDGET_ICONS[w.type];
           const cells = widgetSizeCells(w.size, w.type);
-          const px = w.type === 'spotify' ? cells.w * HOME_GRID_PX : sizePx(w.size);
+          const px = sizePx(w.size);
           const h = cells.h * HOME_GRID_PX;
           const resolvedStyle = (w.style || widgetStyle) as HomeWidgetStyle;
           // List order in Personalize = stack order on page (later = higher)
