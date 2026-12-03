@@ -22,6 +22,7 @@ import './styles/widgets.css';
 import './styles/visual-refresh.css';
 import './styles/sidebar.css';
 import './styles/search.css';
+import './styles/library.css';
 
 /** Secondary surfaces — load after first paint (settings, vault, Tor, about pages…). */
 function loadDeferredStyles() {

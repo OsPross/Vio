@@ -25,11 +25,11 @@ import {
   Download,
   Folder,
   FolderPlus,
+  Globe,
   MoreHorizontal,
   Search,
   Upload,
 } from 'lucide-react';
-import { letterFavicon } from '../lib/favicon';
 import { formatUrlPlain, suggestDomainLabel } from '../lib/url-display';
 import { exportNetscapeBookmarksHtml, parseNetscapeBookmarksHtml } from '../lib/bookmarksHtml';
 import { countChromeImportPreview, parseChromeBookmarksJson } from '../lib/bookmarksChrome';
@@ -122,7 +122,7 @@ function SortableRow({
 }: {
   bookmark: Bm;
   folderName: string;
-  favicon: string;
+  favicon?: string;
   selected: boolean;
   selectionActive: boolean;
   editing: 'title' | 'url' | null;
@@ -174,7 +174,11 @@ function SortableRow({
           }}
         />
       </label>
-      <img src={favicon} alt="" width={16} height={16} />
+      {favicon ? (
+        <img src={favicon} alt="" width={16} height={16} />
+      ) : (
+        <Globe size={16} strokeWidth={1.6} className="lib-fav-generic" aria-hidden />
+      )}
       {editing ? (
         <div
           className="bm-row-edit"
@@ -654,7 +658,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
                     key={b.id}
                     bookmark={b}
                     folderName={folderLabel(bookmarkFolders, folderIdOf(b), t)}
-                    favicon={favicons[b.url] || letterFavicon(b.url)}
+                    favicon={favicons[b.url]}
                     selected={selected.has(b.id)}
                     selectionActive={selectionActive}
                     editing={editing?.id === b.id ? editing.field : null}
@@ -678,12 +682,11 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
               className="bm-row"
               style={{ boxShadow: '0 8px 24px rgba(0,0,0,.35)', background: 'var(--bg-elev)' }}
             >
-              <img
-                src={favicons[dragBookmark.url] || letterFavicon(dragBookmark.url)}
-                alt=""
-                width={16}
-                height={16}
-              />
+              {favicons[dragBookmark.url] ? (
+                <img src={favicons[dragBookmark.url]} alt="" width={16} height={16} />
+              ) : (
+                <Globe size={16} strokeWidth={1.6} className="lib-fav-generic" aria-hidden />
+              )}
               <span className="bm-row-title">{dragBookmark.title}</span>
             </div>
           ) : null}

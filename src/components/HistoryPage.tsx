@@ -8,7 +8,6 @@ import {
   type MouseEvent,
 } from 'react';
 import { ExternalLink, Globe, Search, Trash2 } from 'lucide-react';
-import { letterFavicon } from '../lib/favicon';
 import { formatUrlForDisplay } from '../lib/url-display';
 import { Dropdown } from './ui/Dropdown';
 import { Input } from './ui/Input';
@@ -34,7 +33,8 @@ type FlatRow =
   | { kind: 'item'; key: string; item: GroupedVisit; flatIndex: number };
 
 const MERGE_MS = 30 * 60 * 1000;
-const ROW_H = 52;
+/** Shared Library row rhythm (bookmarks, downloads use the same 48 px). */
+const ROW_H = 48;
 const HEADER_H = 36;
 const OVERSCAN = 8;
 
@@ -440,7 +440,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
                 );
               }
               const it = row.item;
-              const ico = favicons[it.url] || letterFavicon(it.url);
+              const ico = favicons[it.url];
               const sel = isRowSelected(it);
               return (
                 <div
@@ -457,7 +457,11 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
                       readOnly
                     />
                   </label>
-                  <img src={ico} alt="" className="history-fav" width={16} height={16} />
+                  {ico ? (
+                    <img src={ico} alt="" className="history-fav" width={16} height={16} />
+                  ) : (
+                    <Globe size={16} strokeWidth={1.6} className="history-fav lib-fav-generic" aria-hidden />
+                  )}
                   <button
                     type="button"
                     className="history-main"
