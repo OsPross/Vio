@@ -406,6 +406,11 @@ function pinChromeIdentity(destDir, opts = {}) {
   return { id, keyDer };
 }
 
+/** Electron 36+ moved extension loading to ses.extensions (session.* is deprecated). */
+function extensionsApi(ses) {
+  return ses && ses.extensions && typeof ses.extensions.loadExtension === 'function' ? ses.extensions : ses;
+}
+
 async function loadIntoSession(ses, rec, map) {
   if (!rec.enabled || map.has(rec.id)) return;
   if (!fs.existsSync(rec.path)) {
@@ -427,7 +432,7 @@ async function loadIntoSession(ses, rec, map) {
     } catch {
       /* */
     }
-    const ext = await ses.loadExtension(rec.path, { allowFileAccess: true });
+    const ext = await extensionsApi(ses).loadExtension(rec.path, { allowFileAccess: true });
     map.set(rec.id, ext);
     if (ext?.id && isChromeExtensionId(ext.id)) {
       rec.chromeId = ext.id;
@@ -447,7 +452,7 @@ async function unloadFromSession(ses, rec, map) {
   const ext = map.get(rec.id);
   if (!ext) return;
   try {
-    ses.removeExtension(ext.id);
+    extensionsApi(ses).removeExtension(ext.id);
   } catch (err) {
     console.warn('[ext] unload', err);
   }
