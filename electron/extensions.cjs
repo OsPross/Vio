@@ -28,6 +28,12 @@ const {
   isChromeExtensionId,
   isChromeWebStoreUrl,
 } = require('./lib/chrome-extension-id.cjs');
+const {
+  storeIdOf,
+  compareVersions,
+  newerVersionFromUpdateXml,
+  friendlyInstallError,
+} = require('./lib/extension-store.cjs');
 
 const storeFile = () => path.join(app.getPath('userData'), 'djxxr-extensions.json');
 const unpackedRoot = () => path.join(app.getPath('userData'), 'extensions');
@@ -555,6 +561,7 @@ async function init() {
     fs.mkdirSync(stagingRoot(), { recursive: true });
     migrateLegacyIds();
     await loadAllEnabled();
+    scheduleUpdateChecks();
   })();
   return initPromise;
 }
@@ -677,6 +684,11 @@ async function installFromUnpacked(srcDir, sourceLabel, identity = {}) {
     fs.cpSync(manifestDir, stagePin, { recursive: true });
     const { id } = pinChromeIdentity(stagePin, identity);
     const dest = path.join(unpackedRoot(), id);
+    // Update / reinstall: unload the running copy first. Otherwise loadIntoSession saw
+    // the id already loaded and kept the old version until restart (and Windows could
+    // keep its files locked).
+    const previous = records.find((r) => r.id === id);
+    if (previous) await unloadEverywhere(previous);
     if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
     fs.cpSync(stagePin, dest, { recursive: true });
     const pinnedMeta = readManifest(dest);
@@ -687,8 +699,8 @@ async function installFromUnpacked(srcDir, sourceLabel, identity = {}) {
       version: pinnedMeta.version || meta.version,
       path: dest,
       enabled: true,
-      allowPrivate: false,
-      pinned: true,
+      allowPrivate: previous ? Boolean(previous.allowPrivate) : false,
+      pinned: previous ? Boolean(previous.pinned) : true,
       permissions: pinnedMeta.permissions,
       manifestVersion: pinnedMeta.manifestVersion,
       source: sourceLabel || 'folder',
@@ -868,15 +880,68 @@ async function installFromStore(input) {
   }
 }
 
+/**
+ * Ask Google's update service for the newest version (XML updatecheck, no download).
+ * @returns {Promise<string|null>} newer version, or null when up to date / unknown
+ */
+async function latestStoreVersion(storeId, current) {
+  const prod = chromeProdVersion();
+  const url =
+    'https://clients2.google.com/service/update2/crx?response=updatecheck&acceptformat=crx2,crx3' +
+    `&prodversion=${encodeURIComponent(prod)}&x=${encodeURIComponent(`id=${storeId}&v=${current || '0'}&uc`)}`;
+  const res = await net.fetch(url, { headers: { 'User-Agent': chromeDownloadUa(prod) } });
+  if (!res.ok) return null;
+  return newerVersionFromUpdateXml(await res.text(), current);
+}
+
+let updateTimer = null;
+let updating = false;
+
+/** Check every Web Store extension; install newer versions one by one. Never at boot. */
+async function checkUpdatesInBackground() {
+  if (updating) return { ok: false, busy: true };
+  updating = true;
+  const updated = [];
+  try {
+    for (const rec of [...records]) {
+      const storeId = storeIdOf(rec);
+      if (!storeId) continue;
+      try {
+        const newer = await latestStoreVersion(storeId, rec.version);
+        if (!newer) continue;
+        const r = await updateFromStore(rec.id);
+        if (r?.ok) updated.push(`${rec.name} ${newer}`);
+      } catch (err) {
+        console.warn('[ext] update check', rec.name, err && err.message);
+      }
+    }
+  } finally {
+    updating = false;
+  }
+  if (updated.length) {
+    console.log('[ext] updated in background:', updated.join(', '));
+    notifyChanged();
+  }
+  return { ok: true, updated };
+}
+
+/** First check a few minutes after start (off the boot path), then every 6 hours. */
+function scheduleUpdateChecks() {
+  if (updateTimer) return;
+  const run = () => void checkUpdatesInBackground().catch((err) => console.warn('[ext] updates', err));
+  updateTimer = setTimeout(function tick() {
+    run();
+    updateTimer = setTimeout(tick, 6 * 60 * 60 * 1000);
+    if (typeof updateTimer.unref === 'function') updateTimer.unref();
+  }, 3 * 60 * 1000);
+  if (typeof updateTimer.unref === 'function') updateTimer.unref();
+}
+
 /** Re-download from CWS when we know the Chrome Web Store id. */
 async function updateFromStore(id) {
   const rec = records.find((r) => r.id === id);
   if (!rec) return { ok: false, error: 'not_found' };
-  const storeId =
-    (rec.chromeId && isChromeExtensionId(rec.chromeId) && rec.chromeId) ||
-    (isChromeExtensionId(rec.id) && rec.id) ||
-    (typeof rec.source === 'string' && /^cws:([a-p]{32})$/i.exec(rec.source)?.[1]) ||
-    null;
+  const storeId = storeIdOf(rec);
   if (!storeId) {
     return { ok: false, error: 'Brak ID Chrome Web Store — zaktualizuj ręcznie (folder / CRX)' };
   }
@@ -886,6 +951,18 @@ async function updateFromStore(id) {
   const result = await installFromStore(storeId);
   if (result.ok) {
     const next = records.find((r) => r.id === storeId || r.chromeId === storeId || r.id === result.extension?.id);
+    // Old record under a different id (developer key) → drop it, no duplicate left behind.
+    if (next && next !== rec && records.includes(rec)) {
+      await unloadEverywhere(rec);
+      records = records.filter((r) => r !== rec);
+      try {
+        if (rec.path.startsWith(unpackedRoot()) && rec.path !== next.path) {
+          fs.rmSync(rec.path, { recursive: true, force: true });
+        }
+      } catch {
+        /* */
+      }
+    }
     if (next) {
       next.pinned = wasPinned;
       next.allowPrivate = allowPrivate;
@@ -978,6 +1055,20 @@ async function remove(id) {
   }
   syncAdblockForExtensions();
   return { ok: true };
+}
+
+/** @type {(() => void) | null} */
+let onChanged = null;
+/** Install / update / remove / enable / pin happened → UI refreshes (no polling). */
+function notifyChanged() {
+  try {
+    onChanged?.();
+  } catch {
+    /* */
+  }
+}
+function setChangedListener(fn) {
+  onChanged = typeof fn === 'function' ? fn : null;
 }
 
 /** @type {import('electron').BrowserWindow | null} */
@@ -1670,4 +1761,8 @@ module.exports = {
   syncAdblockForExtensions,
   setInstallAskHandler,
   respondInstallAsk,
+  setChangedListener,
+  checkUpdatesInBackground,
+  compareVersions,
+  storeIdOf,
 };
