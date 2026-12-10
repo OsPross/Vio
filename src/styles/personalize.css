@@ -732,3 +732,49 @@ html[data-theme='paper'] .pz-wstyle-solid i {
   justify-content: flex-start;
   padding-top: clamp(48px, 12vh, 140px);
 }
+
+/* Backgrounds: all five tiles in one even row. */
+.pz-bgs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+.pz-bg-tile {
+  aspect-ratio: 1 / 0.86;
+  border-radius: 12px;
+}
+.pz-bg-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Accents: one row, scrolls sideways instead of wrapping. */
+.pz-accents {
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 4px;
+  margin: -6px -4px;
+  scrollbar-width: none;
+}
+.pz-accents::-webkit-scrollbar {
+  display: none;
+}
+.pz-accent,
+.pz-accents .ui-color-trigger {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+}
+.pz-accent-theme {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 10px;
+}
+.pz-accent.on {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px color-mix(in srgb, var(--sw) 60%, transparent);
+}
