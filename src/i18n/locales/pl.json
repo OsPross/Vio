@@ -1337,7 +1337,47 @@
     "loadFailed": "Nie udało się załadować strony",
     "errorCode": "Kod błędu: {{code}}",
     "panelError": "Ten panel napotkał błąd",
-    "tryAgain": "Spróbuj ponownie"
+    "tryAgain": "Spróbuj ponownie",
+    "details": "Szczegóły",
+    "autoReload": "Strona wczyta się sama, gdy wróci połączenie.",
+    "kind": {
+      "crash": {
+        "title": "Ta strona przestała działać",
+        "text": "Coś w niej się zepsuło. Spróbuj wczytać ją jeszcze raz."
+      },
+      "offline": {
+        "title": "Brak internetu",
+        "text": "Sprawdź Wi‑Fi albo kabel sieciowy."
+      },
+      "dns": {
+        "title": "Nie można znaleźć strony",
+        "text": "Adres {{host}} nie istnieje albo jest chwilowo niedostępny."
+      },
+      "timeout": {
+        "title": "Strona nie odpowiada",
+        "text": "{{host}} odpowiada zbyt długo. Spróbuj za chwilę."
+      },
+      "certificate": {
+        "title": "To połączenie nie jest bezpieczne",
+        "text": "{{host}} przedstawia nieprawidłowy certyfikat, więc Vio nie otworzy tej strony."
+      },
+      "refused": {
+        "title": "Nie można połączyć się ze stroną",
+        "text": "{{host}} odmówił połączenia albo jest wyłączony."
+      },
+      "protocol": {
+        "title": "Vio nie otworzy tego adresu",
+        "text": "Ten rodzaj adresu nie jest obsługiwany."
+      },
+      "address": {
+        "title": "Nieprawidłowy adres",
+        "text": "Sprawdź, czy adres jest wpisany poprawnie."
+      },
+      "generic": {
+        "title": "Nie udało się wczytać strony",
+        "text": "Połączenie z {{host}} zostało przerwane."
+      }
+    }
   },
   "main": {
     "savePage": "Zapisz stronę",

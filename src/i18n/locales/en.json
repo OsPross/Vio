@@ -1337,7 +1337,47 @@
     "loadFailed": "Couldn’t load this page",
     "errorCode": "Error code: {{code}}",
     "panelError": "This panel hit an error",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "details": "Details",
+    "autoReload": "The page will load by itself when you are back online.",
+    "kind": {
+      "crash": {
+        "title": "This page stopped working",
+        "text": "Something broke inside it. Try loading it again."
+      },
+      "offline": {
+        "title": "No internet",
+        "text": "Check your Wi‑Fi or network cable."
+      },
+      "dns": {
+        "title": "Can’t find this site",
+        "text": "{{host}} does not exist or is temporarily unavailable."
+      },
+      "timeout": {
+        "title": "The site isn’t responding",
+        "text": "{{host}} is taking too long. Try again in a moment."
+      },
+      "certificate": {
+        "title": "This connection isn’t secure",
+        "text": "{{host}} presents an invalid certificate, so Vio won’t open it."
+      },
+      "refused": {
+        "title": "Can’t connect to the site",
+        "text": "{{host}} refused the connection or is down."
+      },
+      "protocol": {
+        "title": "Vio can’t open this address",
+        "text": "This kind of address isn’t supported."
+      },
+      "address": {
+        "title": "Invalid address",
+        "text": "Check that the address is typed correctly."
+      },
+      "generic": {
+        "title": "Couldn’t load the page",
+        "text": "The connection to {{host}} was interrupted."
+      }
+    }
   },
   "main": {
     "savePage": "Save page",

@@ -5843,3 +5843,66 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 .app.sidebar-docked.bookmarks-bar-overlay .main > .bookmarks-bar-slot {
   margin-left: var(--side-total);
 }
+
+/* —— Error / offline page: calm, no card, one human sentence —— */
+.page-error-overlay {
+  background: var(--bg);
+  animation: vio-fade-in var(--dur-panel) var(--ease-out) both;
+}
+.page-error-card {
+  max-width: 440px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.page-error-card h2 {
+  margin: 0 0 8px;
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.page-error-desc {
+  margin: 0 0 6px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.page-error-host {
+  margin: 0 0 22px;
+  font-size: var(--text-sm);
+  color: var(--fg-3);
+}
+.page-error-actions {
+  display: flex;
+  justify-content: center;
+}
+.page-error-wait {
+  margin: 14px 0 0;
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.page-error-details {
+  margin-top: 26px;
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.page-error-details summary {
+  cursor: pointer;
+  list-style: none;
+}
+.page-error-details summary::-webkit-details-marker {
+  display: none;
+}
+.page-error-details summary:hover {
+  color: var(--fg-2);
+}
+.page-error-details p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+[data-reduce-motion='on'] .page-error-overlay {
+  animation: none;
+}
