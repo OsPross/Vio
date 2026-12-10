@@ -3,6 +3,7 @@ import {
   formatOmniboxIdleDisplay,
   isHttpNavigableUrl,
   isSkippableSuggestUrl,
+  splitOmniboxIdle,
 } from '../lib/url-display';
 import {
   ghostNavigateUrl,
@@ -411,10 +412,24 @@ export function OmniboxSuggest({
   // Readable query / host when blurred; full URL only while the field is focused.
   const inputDisplayValue =
     !focused && isHttpNavigableUrl(value) ? formatOmniboxIdleDisplay(value) : value;
+  const idleSplit = useMemo(
+    () => (!focused && !ghostVisible ? splitOmniboxIdle(value) : null),
+    [focused, ghostVisible, value],
+  );
+  const idleRef = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    if (!idleSplit || !idleRef.current || !inputRef.current) return;
+    const cs = getComputedStyle(inputRef.current);
+    const el = idleRef.current;
+    el.style.font = cs.font;
+    el.style.letterSpacing = cs.letterSpacing;
+    el.style.paddingLeft = cs.paddingLeft;
+    el.style.paddingRight = cs.paddingRight;
+  }, [idleSplit]);
 
   return (
     <div className={`omnibox-suggest-wrap ${className || ''}`}>
-      <div className="omnibox-input-stack">
+      <div className={`omnibox-input-stack ${idleSplit ? 'has-idle' : ''}`}>
         <input
           ref={inputRef}
           id={inputId}
@@ -471,6 +486,12 @@ export function OmniboxSuggest({
           autoCorrect="off"
           autoCapitalize="off"
         />
+        {idleSplit ? (
+          <span className="omnibox-idle" aria-hidden ref={idleRef}>
+            <span className="omnibox-idle-host">{idleSplit.host}</span>
+            <span className="omnibox-idle-rest">{idleSplit.rest}</span>
+          </span>
+        ) : null}
         {ghostVisible ? (
           <span className="omnibox-ghost" aria-hidden ref={ghostRef}>
             <span

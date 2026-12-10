@@ -346,6 +346,15 @@ export function formatOmniboxIdleDisplay(url: string, opts?: { maxLen?: number }
   return parts.text;
 }
 
+/** Idle omnibox: split the shown text into the domain (emphasised) and the rest (muted). */
+export function splitOmniboxIdle(url: string): { host: string; rest: string } | null {
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  const parts = formatUrlForDisplay(trimmed);
+  if (parts.kind !== 'url' || !parts.host || !parts.text.startsWith(parts.host)) return null;
+  return { host: parts.host, rest: parts.text.slice(parts.host.length) };
+}
+
 /** Omnibox / suggest: shorten URL subtitles while keeping human labels. */
 export function formatSuggestSubtitle(
   subtitle: string | undefined,

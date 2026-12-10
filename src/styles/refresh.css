@@ -1,0 +1,172 @@
+/* Final visual refresh layer — imported last in main.tsx.
+   Scoped with #root so it wins over older theme/glass overrides without !important. */
+
+/* —— A. Toolbar + omnibox —— */
+#root .bar {
+  height: var(--bar-h);
+  padding: 0 8px;
+  gap: 0;
+  align-items: center;
+}
+
+#root .bar-nav {
+  gap: 2px;
+  margin-right: 8px;
+}
+
+#root .bar-actions {
+  gap: var(--bar-icon-gap);
+  margin-left: 8px;
+}
+
+#root .bar .icon-btn,
+#root .omnibox-actions .icon-btn {
+  width: var(--bar-icon-size);
+  height: var(--bar-icon-size);
+  border-radius: 8px;
+  color: var(--fg-3);
+  background: transparent;
+  transform: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+#root .bar .icon-btn:hover:not(:disabled),
+#root .omnibox-actions .icon-btn:hover:not(:disabled) {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  transform: none;
+}
+
+#root .motion-on .bar .icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+#root .bar .icon-btn:disabled {
+  opacity: 0.32;
+  background: transparent;
+  cursor: default;
+}
+
+#root .bar .icon-btn.on,
+#root .omnibox-actions .icon-btn.on {
+  color: var(--fg-2);
+}
+
+/* Soft filled field instead of a border; the fill + ring live on ::before so the
+   focus "lift" can scale without scaling the text or the suggestion list. */
+#root .bar .omnibox,
+#root .bar .omnibox.glass {
+  position: relative;
+  z-index: 20;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  gap: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .bar .omnibox::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  box-shadow: 0 0 0 0 transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+#root .bar .omnibox:hover::before {
+  background: color-mix(in srgb, var(--fg) 8.5%, transparent);
+}
+
+#root .bar .omnibox:focus-within {
+  z-index: 40;
+}
+
+#root .bar .omnibox:focus-within::before {
+  background: var(--chrome-input);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+#root .motion-on .bar .omnibox:focus-within::before {
+  transform: scale(1.012, 1.06);
+}
+
+#root .bar .omnibox input {
+  font-size: var(--text-md);
+  color: var(--fg);
+}
+
+/* Idle URL: domain clear, rest of the address muted (overlay over the input). */
+#root .omnibox-input-stack.has-idle input {
+  color: transparent;
+}
+
+#root .omnibox-idle {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  text-overflow: ellipsis;
+}
+
+#root .omnibox-idle-host {
+  color: var(--fg);
+  flex-shrink: 0;
+}
+
+#root .omnibox-idle-rest {
+  color: var(--fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Lock / Tor / home and the shield: one quiet tone and size. */
+#root .omnibox-sec,
+#root .omnibox-sec.ok,
+#root .omnibox-sec.tor {
+  width: 20px;
+  height: 20px;
+  color: var(--fg-3);
+}
+
+#root .omnibox-sec.warn {
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg-3));
+}
+
+#root .omnibox-sec svg,
+#root .bar .adblock-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+#root .bar .icon-btn.adblock-btn,
+#root .bar .icon-btn.adblock-btn.on {
+  color: var(--fg-3);
+}
+
+#root .bar .icon-btn.adblock-btn:hover {
+  color: var(--fg);
+}
+
+[data-reduce-motion='on'] #root .bar .omnibox::before,
+[data-reduce-motion='on'] #root .bar .icon-btn {
+  transform: none !important;
+}
