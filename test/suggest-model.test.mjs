@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildSuggestRows, splitMatch } from '../src/features/suggest/suggestModel.ts';
+import { buildSuggestRows, normalizeSuggestUrl, splitMatch } from '../src/features/suggest/suggestModel.ts';
 
 const items = [
   { kind: 'history', title: 'Vio docs', url: 'https://vio.example/docs', score: 5 },
@@ -38,5 +38,23 @@ assert.deepEqual(splitMatch('Hello Vio world', 'vio'), [
 ]);
 assert.deepEqual(splitMatch('abc', ''), [{ text: 'abc', match: false }]);
 assert.deepEqual(splitMatch('abc', 'zz'), [{ text: 'abc', match: false }]);
+
+// Dedup by normalized URL: no #fragment, trailing slash or utm_* params.
+assert.equal(
+  normalizeSuggestUrl('https://Example.com/a/?utm_source=x&id=2#top'),
+  normalizeSuggestUrl('https://example.com/a?id=2'),
+);
+{
+  const rows = buildSuggestRows({
+    items: [
+      { kind: 'history', title: 'A', url: 'https://ex.com/page/', score: 2 },
+      { kind: 'history', title: 'A again', url: 'https://ex.com/page#x' },
+      { kind: 'bookmark', title: 'A tracked', url: 'https://ex.com/page?utm_medium=y' },
+    ],
+    remote: [],
+    max: 8,
+  });
+  assert.equal(rows.length, 1, 'same page shows once');
+}
 
 console.log('suggest-model.test.mjs: ok');

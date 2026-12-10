@@ -68,6 +68,15 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   );
 }
 
+/** Page titles end on a whole word (never “Przewodnik po konfigu…”). */
+function trimAtWord(text: string, max = 60): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  const head = space > max * 0.5 ? cut.slice(0, space) : cut;
+  return `${head.replace(/[\s,.;:–—-]+$/, '')}…`;
+}
+
 function rowCopy(item: SuggestItem): { title: string; sub?: string } {
   if (item.kind === 'completion' || item.kind === 'query' || item.kind === 'remote' || item.kind === 'search') {
     return { title: item.title };
@@ -76,7 +85,7 @@ function rowCopy(item: SuggestItem): { title: string; sub?: string } {
   const domain = suggestDomainLabel(item.url);
   const raw = (item.title || '').trim();
   const looksUrl = !raw || /^https?:\/\//i.test(raw) || raw === item.url || raw === domain;
-  const title = looksUrl ? domain || raw || item.url || '' : raw;
+  const title = looksUrl ? domain || raw || item.url || '' : trimAtWord(raw);
   const sub = domain && domain !== title ? domain : formatSuggestSubtitle(item.subtitle, item.url);
   return { title, sub: sub && sub !== title ? sub : undefined };
 }

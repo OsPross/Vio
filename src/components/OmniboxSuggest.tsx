@@ -57,6 +57,8 @@ type Props = {
   onEditingChange?: (editing: boolean) => void;
   onFocusChange?: (focused: boolean) => void;
   disabledSuggest?: boolean;
+  /** New-tab page: the page's own search owns suggestions; open ours only after a click or typing here. */
+  quietFocus?: boolean;
   placeholder?: string;
   torMode?: boolean;
   inputId?: string;
@@ -77,6 +79,7 @@ export function OmniboxSuggest({
   onEditingChange,
   onFocusChange,
   disabledSuggest,
+  quietFocus,
   placeholder,
   torMode,
   inputId = 'omnibox-input',
@@ -88,6 +91,7 @@ export function OmniboxSuggest({
   const inputRef = useRef<HTMLInputElement>(null);
   const ghostRef = useRef<HTMLSpanElement>(null);
   const [focused, setFocused] = useState(false);
+  const pointerFocusRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [composing, setComposing] = useState(false);
@@ -457,7 +461,13 @@ export function OmniboxSuggest({
             setGhostDismissed(true);
             setComposing(false);
           }}
+          onMouseDown={() => {
+            pointerFocusRef.current = true;
+            if (focused) setOpen(true);
+          }}
           onFocus={(e) => {
+            const byPointer = pointerFocusRef.current;
+            pointerFocusRef.current = false;
             setFocused(true);
             onFocusChange?.(true);
             escArmedRef.current = false;
@@ -470,7 +480,7 @@ export function OmniboxSuggest({
               e.target.select();
               syncCaret();
             });
-            setOpen(true);
+            if (!quietFocus || byPointer) setOpen(true);
           }}
           onBlur={() => {
             setFocused(false);

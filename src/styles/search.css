@@ -202,3 +202,13 @@ html .home-search .home-search-inner:focus-within {
   height: 16px;
   border-radius: 3px;
 }
+
+/* Title first, domain muted and kept visible on the right. */
+.vsuggest-title {
+  flex: 0 1 auto;
+}
+.vsuggest-sub {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--fg-3);
+}

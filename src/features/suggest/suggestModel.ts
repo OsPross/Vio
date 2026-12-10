@@ -42,8 +42,24 @@ export function sectionOf(kind: string): SuggestSection {
   }
 }
 
+/** Same page, same row: drop #fragment, utm_* tracking and the trailing slash. */
+export function normalizeSuggestUrl(url: string): string {
+  const raw = url.trim();
+  try {
+    const u = new URL(raw);
+    for (const k of [...u.searchParams.keys()]) {
+      if (/^utm_/i.test(k)) u.searchParams.delete(k);
+    }
+    const search = u.searchParams.toString();
+    const path = u.pathname.replace(/\/+$/, '');
+    return `${u.protocol}//${u.host.toLowerCase()}${path}${search ? `?${search}` : ''}`;
+  } catch {
+    return raw.replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase();
+  }
+}
+
 function keyOf(item: SuggestItem): string {
-  if (item.url) return `u:${item.url.replace(/\/+$/, '').toLowerCase()}`;
+  if (item.url) return `u:${normalizeSuggestUrl(item.url)}`;
   return `t:${(item.fill || item.title || '').trim().toLowerCase()}`;
 }
 

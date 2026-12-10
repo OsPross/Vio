@@ -285,6 +285,7 @@ export function BrowserChrome({
               setOmniMenu({ x: e.clientX, y: e.clientY });
             }}
             torMode={activeIsTor}
+            quietFocus={isHome || isTorHome}
             placeholder={
               activeIsTor ? t('chrome.torOmniboxPlaceholder') : t('chrome.omniboxPlaceholder')
             }
