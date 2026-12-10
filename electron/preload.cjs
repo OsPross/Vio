@@ -327,9 +327,17 @@ contextBridge.exposeInMainWorld('shell', {
   },
 });
 
+// Enables <browser-action-list> (pinned extension icons with badges) in the chrome UI.
+// This preload is sandboxed: require() only knows 'electron', so the library module is
+// fetched from main (one fixed file, app windows only) and evaluated with this require.
 try {
-  // Enables <browser-action-list> in the chrome UI (electron-chrome-extensions)
-  require('electron-chrome-extensions/browser-action').injectBrowserAction();
+  const src = ipcRenderer.sendSync('shell:extensions-browser-action-source');
+  if (typeof src === 'string' && src) {
+    const mod = { exports: {} };
+    // process is a preload-local in the sandbox, not a global: pass it in.
+    new Function('require', 'module', 'exports', 'process', src)(require, mod, mod.exports, process);
+    mod.exports.injectBrowserAction();
+  }
 } catch (err) {
   console.warn('[preload] browser-action inject', err && err.message);
 }

@@ -256,7 +256,8 @@ function cspForSession(isDev) {
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' http://127.0.0.1:5173 http://localhost:5173",
       "style-src 'self' 'unsafe-inline' http://127.0.0.1:5173 http://localhost:5173",
       "font-src 'self' data: http://127.0.0.1:5173 http://localhost:5173",
-      "img-src 'self' data: blob: https: http: file: vio-bg:",
+      // crx: = extension action icons (electron-chrome-extensions <browser-action-list>)
+      "img-src 'self' data: blob: https: http: file: vio-bg: crx:",
       "connect-src 'self' ws://127.0.0.1:5173 ws://localhost:5173 http://127.0.0.1:5173 http://localhost:5173",
       "media-src 'self' blob:",
       "object-src 'none'",
@@ -268,7 +269,7 @@ function cspForSession(isDev) {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    "img-src 'self' data: blob: https: file: vio-bg:",
+    "img-src 'self' data: blob: https: file: vio-bg: crx:",
     "connect-src 'self'",
     "media-src 'self' blob:",
     "object-src 'none'",

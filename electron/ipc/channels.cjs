@@ -42,6 +42,7 @@ module.exports = Object.freeze({
   DOWNLOADS_RESUME: 'shell:downloads-resume',
   DOWNLOADS_SHOW: 'shell:downloads-show',
   EXTENSIONS_ACTIVATE_TAB: 'shell:extensions-activate-tab',
+  EXTENSIONS_BROWSER_ACTION_SOURCE: 'shell:extensions-browser-action-source',
   EXTENSIONS_CHANGED: 'shell:extensions-changed',
   EXTENSIONS_CLOSE_TAB: 'shell:extensions-close-tab',
   EXTENSIONS_INSTALL_ASK: 'shell:extensions-install-ask',
