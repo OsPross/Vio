@@ -998,7 +998,11 @@
     "externalProtocol": "Otworzyć link poza przeglądarką?",
     "externalProtocolTitle": "Zewnętrzny protokół",
     "extInstallNamed": "Zainstalować „{{name}}” w Vio?",
-    "extInstallUnnamed": "Zainstalować to rozszerzenie w Vio?"
+    "extInstallUnnamed": "Zainstalować to rozszerzenie w Vio?",
+    "qrTitle": "Udostępnij stronę",
+    "qrHint": "Zeskanuj telefonem, aby otworzyć tę stronę.",
+    "qrTooLong": "Ten adres jest za długi na kod QR — skopiuj link.",
+    "qrCopy": "Kopiuj link"
   },
   "widgets": {
     "notes": "Notatki",

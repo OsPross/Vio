@@ -4831,12 +4831,23 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   gap: 8px;
   margin-top: 12px;
 }
+/* QR: the code carries its own white quiet zone; never tint, filter or blend it. */
 .qr-frame {
-  display: grid;
-  place-items: center;
-  padding: 12px;
+  display: block;
+  margin: 4px auto 0;
   background: #fff;
-  border-radius: 10px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  filter: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+.qr-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  filter: none;
 }
 .about-dl {
   margin: 0;

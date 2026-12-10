@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { buildQrSvg, canEncodeQr } from '../lib/miniQr';
+import { buildQrSvg } from '../lib/miniQr';
+import { useT } from '../i18n';
 
 type Props = {
   url: string;
@@ -7,22 +8,29 @@ type Props = {
 };
 
 export function QrShareDialog({ url, onClose }: Props) {
-  const svg = useMemo(() => (canEncodeQr(url) ? buildQrSvg(url, 200) : null), [url]);
+  const t = useT();
+  const qr = useMemo(() => buildQrSvg(url), [url]);
 
   return (
     <div className="app-dialog-backdrop" role="presentation" onMouseDown={onClose}>
       <div
         className="app-dialog"
         role="dialog"
-        aria-label="Kod QR"
+        aria-label={t('dialogs.qrTitle')}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <h2>Udostępnij stronę</h2>
-        <p className="app-dialog-sub">Lokalny kod — bez zapytań do sieci.</p>
-        {svg ? (
-          <div className="qr-frame" dangerouslySetInnerHTML={{ __html: svg }} />
+        <h2>{t('dialogs.qrTitle')}</h2>
+        <p className="app-dialog-sub">{t('dialogs.qrHint')}</p>
+        {qr ? (
+          // The code itself is always black on white (scanners), whatever the theme.
+          <div
+            className="qr-frame"
+            style={{ width: qr.px, height: qr.px }}
+            aria-label={t('dialogs.qrTitle')}
+            dangerouslySetInnerHTML={{ __html: qr.svg }}
+          />
         ) : (
-          <p className="app-dialog-note">Adres jest zbyt długi na kompaktowy kod — skopiuj link.</p>
+          <p className="app-dialog-note">{t('dialogs.qrTooLong')}</p>
         )}
         <code className="app-dialog-url">{url}</code>
         <div className="app-dialog-actions">
@@ -33,10 +41,10 @@ export function QrShareDialog({ url, onClose }: Props) {
               void navigator.clipboard.writeText(url);
             }}
           >
-            Kopiuj link
+            {t('dialogs.qrCopy')}
           </button>
           <button type="button" className="sbtn" onClick={onClose}>
-            Zamknij
+            {t('common.close')}
           </button>
         </div>
       </div>
