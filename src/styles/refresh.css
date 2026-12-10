@@ -370,3 +370,17 @@
 #root .app-menu-sidebar .app-menu-seg button {
   padding: 3px 7px;
 }
+
+/* Sidebar mode labels must never be cut: widen the menu just enough for one row. */
+#root .app-menu-popover {
+  width: 336px;
+  max-width: min(336px, 100vw - 16px);
+}
+#root .app-menu-sidebar .app-menu-seg {
+  flex: 0 0 auto;
+}
+#root .app-menu-sidebar .app-menu-seg button {
+  overflow: visible;
+  text-overflow: clip;
+  flex: 0 0 auto;
+}
