@@ -2437,3 +2437,74 @@ html[data-theme='paper'] .hw-notes-ctx {
 }
 
 .home.is-editing-widgets .hw-edit-bar { display: none !important; }
+
+/* —— Resources: label + value on one line, thick readable bar, unit detail —— */
+.hw-res-stat {
+  gap: 8px;
+}
+.hw-res-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.hw-res-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--fg-2);
+}
+.hw-res-value {
+  font-size: 20px;
+  font-weight: 600;
+}
+.hw-res-bar {
+  height: 8px;
+}
+.hw-res-bar i {
+  inset: 0;
+  width: 100%;
+  transform: scaleX(var(--pct, 0));
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.hw-res-detail {
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* —— Weather: condition wraps to two lines instead of being cut —— */
+.hw-weather-bottom {
+  align-items: flex-end;
+}
+.hw-weather-cond {
+  align-items: flex-start;
+}
+.hw-weather-cond .hw-weather-ico {
+  margin-top: 1px;
+}
+.hw-weather-cond > span:last-child {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.hw-weather-bottom {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.hw-weather-cond {
+  flex: 1 1 7em;
+}
+.hw-weather-cond > span:last-child {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}

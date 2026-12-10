@@ -1169,6 +1169,12 @@
         "demoShoppingBody": "Shopping list\n- milk\n- bread\n- [ ] eggs",
         "demoIdeasTitle": "Ideas",
         "demoIdeasBody": "Ideas\nMeeting on Friday"
+      },
+      "resources": {
+        "cpu": "Processor",
+        "ram": "Memory",
+        "cpuDetail": "system load",
+        "ramOf": "{{used}} of {{total}} GB"
       }
     }
   },
