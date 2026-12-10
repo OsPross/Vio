@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Input } from '../../ui/Input';
 import { useT } from '../../../i18n';
 import { useStore } from '../../../store';
+import { useAppInfo } from '../../../hooks/useAppInfo';
 import { FieldRow, Row, SettingsGroup, Toggle } from '../SettingsControls';
 import { SoulLog } from './SoulLog';
 
@@ -31,6 +31,8 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
   const [updBusy, setUpdBusy] = useState(false);
   const [updMsg, setUpdMsg] = useState<string | null>(null);
   const [updReady, setUpdReady] = useState(false);
+  const [updPct, setUpdPct] = useState<number | null>(null);
+  const appInfo = useAppInfo();
 
   useEffect(() => {
     let cancelled = false;
@@ -47,6 +49,13 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
 
   useEffect(() => {
     const off = window.shell?.onUpdateStatus?.((p) => {
+      if (p.status === 'downloading') {
+        const pct = Number((p.info as { percent?: number } | undefined)?.percent);
+        setUpdPct(Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0);
+        setUpdMsg(t('settings.advanced.updateDownloading'));
+        return;
+      }
+      setUpdPct(null);
       if (p.status === 'downloaded') {
         setUpdReady(true);
         setUpdMsg(t('settings.advanced.updateDownloaded'));
@@ -97,8 +106,7 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
     setUpdMsg(null);
     try {
       const r = await window.shell?.updateCheck?.();
-      if (!r?.ok) setUpdMsg(r?.error || t('settings.advanced.updateCheckFail'));
-      else if (r.status) setUpdMsg(t('settings.advanced.updateStatus', { status: r.status }));
+      if (!r?.ok) setUpdMsg(t('settings.advanced.updateCheckFail'));
     } finally {
       setUpdBusy(false);
     }
@@ -117,15 +125,46 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
   return (
     <div className="settings-stack">
       {part === 'about' && (
-      <SettingsGroup title={t('settings.advanced.status')}>
-        <FieldRow label={t('settings.advanced.currentEngine')}>
-          <Input readOnly value={settings.searchEngine} />
-        </FieldRow>
-        <FieldRow label={t('settings.advanced.proxyNormal')}>
-          <Input readOnly value={t('settings.advanced.proxyValue')} />
-        </FieldRow>
-        <p className="snote">{t('settings.advanced.shortcutsNote')}</p>
-      </SettingsGroup>
+        <div className="about-vio">
+          <img className="about-vio-icon" src="./vio-256.png" alt="" width={96} height={96} />
+          <h3 className="about-vio-name">{settings.appName?.trim() || 'Vio'}</h3>
+          <p className="about-vio-version">
+            {appInfo ? t('settings.advanced.versionLabel', { v: appInfo.appVersion }) : ' '}
+          </p>
+          {updReady ? (
+            <button
+              type="button"
+              className="sbtn primary"
+              disabled={updBusy}
+              onClick={() => void onUpdateInstall()}
+            >
+              {t('settings.advanced.restartToInstall')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sbtn"
+              disabled={updBusy || updPct != null}
+              onClick={() => void onUpdateCheck()}
+            >
+              {t('settings.advanced.checkUpdatesBtn')}
+            </button>
+          )}
+          {updPct != null && (
+            <div
+              className="about-vio-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(updPct)}
+            >
+              <i style={{ transform: `scaleX(${updPct / 100})` }} />
+            </div>
+          )}
+          <p className="about-vio-status" aria-live="polite">
+            {updMsg || ' '}
+          </p>
+        </div>
       )}
       {part === 'advanced' && (
       <SettingsGroup title={t('settings.advanced.devtools')}>
@@ -151,7 +190,6 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
 
       {part === 'advanced' && devSyncOn && (
         <SettingsGroup title={t('settings.advanced.devCollab')}>
-          <p className="snote">{t('settings.advanced.devCollabNote')}</p>
           <Row label={t('settings.advanced.checkRemote')}>
             <button type="button" className="sbtn" disabled={devBusy} onClick={() => void onDevCheck()}>
               {t('settings.advanced.checkChanges')}
@@ -180,27 +218,6 @@ export function AdvancedSection({ part = 'advanced' }: { part?: 'advanced' | 'ab
         </SettingsGroup>
       )}
 
-      {part === 'about' && (
-      <SettingsGroup title={t('settings.advanced.updates')}>
-        <p className="snote">{t('settings.advanced.updatesNote')}</p>
-        <Row label={t('settings.advanced.checkUpdates')}>
-          <button type="button" className="sbtn" disabled={updBusy} onClick={() => void onUpdateCheck()}>
-            {t('settings.advanced.checkUpdatesBtn')}
-          </button>
-        </Row>
-        <Row label={t('settings.advanced.installUpdate')}>
-          <button
-            type="button"
-            className="sbtn"
-            disabled={updBusy || !updReady}
-            onClick={() => void onUpdateInstall()}
-          >
-            {t('settings.advanced.restartToInstall')}
-          </button>
-        </Row>
-        {updMsg && <p className="snote">{updMsg}</p>}
-      </SettingsGroup>
-      )}
 
       {part === 'advanced' && (
       <SettingsGroup title={t('settings.advanced.reset')}>

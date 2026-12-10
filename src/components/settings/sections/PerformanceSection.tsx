@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { applyPerfPreset, useStore, type PerfMode } from '../../../store';
 import { Select } from '../../ui/Select';
 import { useT } from '../../../i18n';
+import { useIsDevBuild } from '../../../hooks/useAppInfo';
 import { Row, SettingsGroup, SliderRow, Toggle } from '../SettingsControls';
 
 export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'advanced' } = {}) {
   const t = useT();
+  const devBuild = useIsDevBuild();
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const [mem, setMem] = useState<{ workingSetMb: number; processes: number } | null>(null);
@@ -31,7 +33,7 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
     <div className="settings-stack">
       {part === 'advanced' && (
       <SettingsGroup title={t('settings.perf.profileStatus')}>
-        {mem && (
+        {devBuild && mem && (
           <Row label={t('settings.perf.workingSet')}>
             <span className="sr-value">
               {t('settings.perf.workingSetValue', {
@@ -191,6 +193,7 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
             {t('settings.perf.clearCache')}
           </button>
         </Row>
+        {devBuild && (
         <Row label={t('settings.perf.memory')}>
           <button
             type="button"
@@ -204,6 +207,7 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
             {t('settings.perf.refreshRam')}
           </button>
         </Row>
+        )}
         {cacheMsg && <p className="snote">{cacheMsg}</p>}
         {restartHint && <p className="snote warn">{t('settings.perf.restartHint')}</p>}
       </SettingsGroup>

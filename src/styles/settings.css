@@ -1377,3 +1377,75 @@
   width: 100%;
   justify-self: end;
 }
+
+/* —— Centered reading column (was pinned left with empty space on the right) —— */
+.settings-page {
+  --settings-col: min(700px, 100%);
+}
+.settings-page .settings-hero,
+.settings-page .settings-stack,
+.settings-page .settings-section-fade,
+.settings-page .settings-search-results {
+  width: var(--settings-col);
+  max-width: var(--settings-col);
+  margin-inline: auto;
+}
+.settings-page .sr {
+  min-height: 46px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.settings-page .sr-control {
+  justify-self: end;
+  margin-left: auto;
+}
+
+/* —— O Vio (About, macOS-style) —— */
+.settings-page .about-vio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 0 24px;
+  text-align: center;
+}
+.settings-page .about-vio-icon {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+  border-radius: 22px;
+}
+.settings-page .about-vio-name {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.settings-page .about-vio-version {
+  margin: 0 0 14px;
+  font-size: var(--text-sm);
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.settings-page .about-vio-progress {
+  width: 220px;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.settings-page .about-vio-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.settings-page .about-vio-status {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  color: var(--fg-3);
+}

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import { useT } from '../../../i18n';
 import { useStore, type UiLocale } from '../../../store';
+import { HOME_URL } from '../../../store/constants';
 import { FieldRow, SettingsGroup, Toggle } from '../SettingsControls';
 
 /**
@@ -19,6 +21,8 @@ export function GeneralSection({
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const t = useT();
+  const isVioHome = !settings.homepage || settings.homepage === HOME_URL;
+  const [homeMode, setHomeMode] = useState<'vio' | 'custom'>(isVioHome ? 'vio' : 'custom');
 
   if (part === 'downloads') {
     return (
@@ -100,12 +104,30 @@ export function GeneralSection({
           />
         </FieldRow>
         <FieldRow label={t('settings.general.homepage')}>
-          <Input
-            value={settings.homepage}
-            onChange={(e) => patchSettings({ homepage: e.target.value })}
-            placeholder="about:home"
+          <Select
+            aria-label={t('settings.general.homepage')}
+            value={homeMode}
+            onChange={(v) => {
+              const mode = v as 'vio' | 'custom';
+              setHomeMode(mode);
+              if (mode === 'vio') patchSettings({ homepage: HOME_URL });
+            }}
+            options={[
+              { value: 'vio', label: t('settings.general.homepageVio') },
+              { value: 'custom', label: t('settings.general.homepageCustom') },
+            ]}
           />
         </FieldRow>
+        {homeMode === 'custom' && (
+          <FieldRow label={t('settings.general.homepageUrl')}>
+            <Input
+              value={isVioHome ? '' : settings.homepage}
+              onChange={(e) => patchSettings({ homepage: e.target.value.trim() || HOME_URL })}
+              placeholder="https://"
+              spellCheck={false}
+            />
+          </FieldRow>
+        )}
         <Toggle
           label={t('settings.perf.spellcheck')}
           on={settings.perfSpellcheck}
