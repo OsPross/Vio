@@ -37,6 +37,7 @@ import { TabStrip, type NewTabMenuState, type TabMenuState, type SaveOffer, type
 import { useT } from '../../i18n';
 import { HOME_URL, TOR_HOME_URL, isBookmarkableUrl, useStore, type Tab } from '../../store';
 import { fitMenu } from '../../lib/fitMenu';
+import { useTabThumbCapture } from '../../hooks/useTabThumbCapture';
 
 const AppSidebar = lazy(() =>
   import('../../components/AppSidebar').then((m) => ({ default: m.AppSidebar })),
@@ -238,6 +239,7 @@ export function AppChrome({
   setHttpsWarn,
 }: AppChromeProps) {
   const t = useT();
+  useTabThumbCapture();
   const settings = useStore((s) => s.settings);
   const bookmarks = useStore((s) => s.bookmarks);
   const bookmarkFolders = useStore((s) => s.bookmarkFolders);

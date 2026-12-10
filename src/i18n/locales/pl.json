@@ -1431,6 +1431,7 @@
     "highCpuSleep": "Wysokie CPU — uśpij kartę",
     "sleepNow": "Uśpij teraz",
     "discardedTitle": "Uśpiona — {{title}} (kliknij, by wybudzić)",
+    "hoverSleeping": "uśpiona",
     "duplicate": "Duplikuj",
     "pin": "Przypnij kartę",
     "unpin": "Odepnij kartę",

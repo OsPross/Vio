@@ -163,6 +163,23 @@ function register(deps) {
     }),
   );
 
+  // Tab thumbnails: only guests hosted by the asking window, downscaled, never written to disk.
+  ipcMain.handle(
+    C.TAB_CAPTURE,
+    wrapApp(async (event, webContentsId) => {
+      const wc = guestWebContentsById(webContentsId);
+      if (!wc || wc.hostWebContents !== event.sender) return null;
+      try {
+        const img = await wc.capturePage();
+        if (!img || img.isEmpty()) return null;
+        const small = img.resize({ width: 320, quality: 'good' });
+        return `data:image/jpeg;base64,${small.toJPEG(72).toString('base64')}`;
+      } catch {
+        return null;
+      }
+    }),
+  );
+
   ipcMain.handle(
     C.PRINT,
     wrapApp(async (_event, webContentsId, opts) => {

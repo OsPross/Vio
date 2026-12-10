@@ -491,3 +491,51 @@
 #root .app:is(.window-private, .window-tor) .tab:is(.private-tab, .tor-tab) {
   filter: none;
 }
+
+/* Tab hover preview */
+.tab-hover-card {
+  position: fixed;
+  z-index: 9000;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+}
+.tab-hover-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  border-bottom: 1px solid var(--menu-border);
+}
+.tab-hover-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.tab-hover-fav {
+  flex: 0 0 auto;
+  color: var(--fg-2);
+}
+.tab-hover-text {
+  min-width: 0;
+}
+.tab-hover-title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-hover-host {
+  font-size: var(--text-xs);
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

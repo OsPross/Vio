@@ -956,6 +956,8 @@ declare global {
         error?: string;
         bytes?: number;
       }>;
+      /** Small JPEG data URL of a guest tab of this window, or null. */
+      tabCapture?: (webContentsId: number) => Promise<string | null>;
       printPage: (
         webContentsId: number,
         opts?: { silent?: boolean },

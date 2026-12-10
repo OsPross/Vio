@@ -287,6 +287,8 @@ contextBridge.exposeInMainWorld('shell', {
   savePage: (webContentsId, opts) => ipcRenderer.invoke('shell:save-page', webContentsId, opts || {}),
   printToPdf: (webContentsId, opts) => ipcRenderer.invoke('shell:print-to-pdf', webContentsId, opts || {}),
   printPage: (webContentsId, opts) => ipcRenderer.invoke('shell:print', webContentsId, opts || {}),
+  /** Small JPEG of a guest tab (hover preview / Ctrl+Tab); kept only in renderer memory. */
+  tabCapture: (webContentsId) => ipcRenderer.invoke('shell:tab-capture', webContentsId),
   certificateRespond: (webContentsId, proceed, rememberHost) =>
     ipcRenderer.invoke('shell:certificate-respond', webContentsId, proceed, rememberHost),
   onCertificateError: (cb) => {

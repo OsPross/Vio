@@ -10,6 +10,7 @@ import { isInternalPageUrl, titleForInternalUrl } from '../../lib/tabNavigate';
 import { isPrivateTab, isTorTab, useStore } from '../../store';
 import { fitMenu } from '../../lib/fitMenu';
 import { tabTransition, MENU_MOTION } from '../../lib/motionPresets';
+import { TabHoverCard, useTabHoverCard } from './TabHoverCard';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -77,6 +78,7 @@ export function TabStrip({
     (typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const tabMotion = tabTransition(Boolean(motionOff));
+  const hoverCard = useTabHoverCard(Boolean(tabMenu || newTabMenu));
 
   return (
     <>
@@ -127,7 +129,13 @@ export function TabStrip({
                 draggable={Boolean(t.url && /^https?:\/\//i.test(t.url))}
                 className={`tab ${t.id === activeId ? 'active' : ''} ${t.mode === 'tor' ? 'tor-tab' : ''} ${t.mode === 'private' ? 'private-tab' : ''} ${t.pinned ? 'pinned' : ''} ${t.muted ? 'muted-tab' : ''} ${t.discarded && t.id !== activeId ? 'is-discarded' : ''}`}
                 onClick={() => setActive(t.id)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') hoverCard.enter(t.id, e.currentTarget);
+                }}
+                onPointerLeave={hoverCard.leave}
+                onPointerDown={hoverCard.leave}
                 onDragStart={(e) => {
+                  hoverCard.leave();
                   if (!t.url || !/^https?:\/\//i.test(t.url)) return;
                   const dt = (e as unknown as React.DragEvent).dataTransfer;
                   if (!dt) return;
@@ -151,7 +159,7 @@ export function TabStrip({
                 exit={tabMotion.exit}
                 transition={tabMotion.transition}
                 style={{ originX: 0 }}
-                title={
+                aria-label={
                   t.discarded && t.id !== activeId
                     ? tr('tabs.discardedTitle', {
                         title: t.title || formatUrlPlain(t.url) || tr('tabs.untitled'),
@@ -226,6 +234,7 @@ export function TabStrip({
             ))}
           </AnimatePresence>
         </LayoutGroup>
+        <TabHoverCard hover={hoverCard.hover} motionOff={Boolean(motionOff)} />
         <button
           type="button"
           className="tab-add"

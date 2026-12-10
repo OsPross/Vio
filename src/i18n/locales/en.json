@@ -1431,6 +1431,7 @@
     "highCpuSleep": "High CPU — sleep tab",
     "sleepNow": "Sleep now",
     "discardedTitle": "Sleeping — {{title}} (click to wake)",
+    "hoverSleeping": "sleeping",
     "duplicate": "Duplicate",
     "pin": "Pin tab",
     "unpin": "Unpin tab",
