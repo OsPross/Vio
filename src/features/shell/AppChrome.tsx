@@ -34,6 +34,7 @@ import type {
 import { TabStrip, type NewTabMenuState, type TabMenuState, type SaveOffer, type WebviewEl } from '../tabs';
 import { useT } from '../../i18n';
 import { HOME_URL, TOR_HOME_URL, isBookmarkableUrl, useStore, type Tab } from '../../store';
+import { fitMenu } from '../../lib/fitMenu';
 
 const AppSidebar = lazy(() =>
   import('../../components/AppSidebar').then((m) => ({ default: m.AppSidebar })),
@@ -589,6 +590,7 @@ export function AppChrome({
             >
               <div
                 className="tab-ctx-menu"
+                ref={fitMenu}
                 style={{ left: sidebarMenu.x, top: sidebarMenu.y }}
                 onMouseDown={(e) => e.stopPropagation()}
               >

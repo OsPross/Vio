@@ -170,3 +170,156 @@
 [data-reduce-motion='on'] #root .bar .icon-btn {
   transform: none !important;
 }
+
+/* —— B. Menus, context menus, popovers: one material —— */
+#root :is(
+    .app-menu-popover,
+    .app-menu-submenu,
+    .tab-ctx-menu,
+    .bookmarks-ctx,
+    .bookmarks-bar-submenu,
+    .bookmarks-bar-overflow-menu,
+    .ui-select-menu,
+    .bm-import-pop,
+    .ext-card-menu
+  ),
+:is(.app-menu-submenu, .ui-select-menu) {
+  padding: 5px;
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  -webkit-backdrop-filter: var(--menu-blur);
+  gap: 0;
+}
+
+#root :is(.chrome-flyout, .bookmark-popover) {
+  border-radius: var(--radius);
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  -webkit-backdrop-filter: var(--menu-blur);
+}
+
+/* Rows: 30 px, quiet hover, shortcut muted on the right. */
+#root :is(
+    .tab-ctx-menu button,
+    .bookmarks-ctx button,
+    .bookmarks-bar-subitem,
+    .bm-import-pop button,
+    .ext-card-menu button
+  ),
+#root .app-menu-item,
+.app-menu-submenu .app-menu-item {
+  min-height: var(--menu-row-h);
+  padding: 0 10px;
+  border-radius: var(--menu-row-radius);
+  font-size: var(--text-sm);
+  color: var(--fg);
+  background: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+#root .app-menu-item,
+.app-menu-submenu .app-menu-item {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+#root :is(
+    .tab-ctx-menu button,
+    .bookmarks-ctx button,
+    .bookmarks-bar-subitem,
+    .bm-import-pop button,
+    .ext-card-menu button
+  ):is(:hover, :focus-visible):not(:disabled),
+#root :is(.app-menu-item:hover:not(:disabled), .app-menu-item.focused, .app-menu-item.active),
+.app-menu-submenu :is(.app-menu-item:hover:not(:disabled), .app-menu-item.focused) {
+  background: var(--menu-hover);
+  outline: none;
+}
+
+#root :is(.tab-ctx-menu, .app-menu-popover, .app-menu-submenu) kbd,
+.app-menu-submenu kbd,
+#root .app-menu-chevron {
+  margin-left: auto;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+#root :is(.tab-ctx-menu hr, .app-menu-sep),
+.app-menu-submenu .app-menu-sep {
+  border: 0;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--menu-border);
+}
+
+/* Groups read as rows between separators, not boxes. */
+#root .app-menu-sidebar,
+#root .app-menu-sidebar.focused {
+  background: transparent;
+}
+
+#root .app-menu-zoom {
+  border: 0;
+  background: var(--menu-hover);
+}
+
+#root .bookmarks-bar-open-all {
+  border-bottom: 0;
+  border-radius: var(--menu-row-radius);
+}
+
+/* Open: scale + fade from the anchor (transform-origin set by fitMenu / the trigger side). */
+#root .motion-on :is(
+    .tab-ctx-menu,
+    .bookmarks-ctx,
+    .bookmarks-bar-submenu,
+    .bookmarks-bar-overflow-menu,
+    .bm-import-pop,
+    .ext-card-menu
+  ) {
+  animation: vio-menu-in var(--dur-panel) var(--ease-spring) both;
+}
+
+#root .bookmarks-bar-submenu,
+#root .bookmarks-bar-overflow-menu,
+#root .bm-import-pop,
+#root .ext-card-menu {
+  transform-origin: top right;
+}
+
+#root .bookmarks-bar-submenu {
+  transform-origin: top left;
+}
+
+@keyframes vio-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-reduce-motion='on'] #root :is(
+    .tab-ctx-menu,
+    .bookmarks-ctx,
+    .bookmarks-bar-submenu,
+    .bookmarks-bar-overflow-menu,
+    .bm-import-pop,
+    .ext-card-menu
+  ) {
+  animation: none !important;
+}

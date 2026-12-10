@@ -15,6 +15,7 @@ import { useT, useUiLocale } from '../i18n';
 import { t as tCore } from '../i18n/core';
 import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
+import { fitMenu } from '../lib/fitMenu';
 
 type Visit = {
   id: string;
@@ -516,6 +517,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
         >
           <div
             className="tab-ctx-menu history-ctx-menu"
+            ref={fitMenu}
             style={{ left: ctx.x, top: ctx.y }}
             onMouseDown={(e) => e.stopPropagation()}
           >

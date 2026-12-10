@@ -8,6 +8,7 @@ import { formatUrlPlain } from '../../lib/url-display';
 import { sleepTabNow } from '../../lib/tabDiscard';
 import { isInternalPageUrl, titleForInternalUrl } from '../../lib/tabNavigate';
 import { isPrivateTab, isTorTab, useStore } from '../../store';
+import { fitMenu } from '../../lib/fitMenu';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -263,6 +264,7 @@ export function TabStrip({
         >
           <div
             className="tab-ctx-menu"
+            ref={fitMenu}
             style={{ left: newTabMenu.x, top: newTabMenu.y }}
             onMouseDown={(e) => e.stopPropagation()}
           >
@@ -310,6 +312,7 @@ export function TabStrip({
         >
           <div
             className="tab-ctx-menu"
+            ref={fitMenu}
             style={{ left: tabMenu.x, top: tabMenu.y }}
             onMouseDown={(e) => e.stopPropagation()}
           >

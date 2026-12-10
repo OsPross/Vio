@@ -40,6 +40,7 @@ import type { PopupBlocked } from '../../hooks/useIpcEvents';
 import { useAppMenuActions } from '../../hooks/useAppMenuActions';
 import { useT } from '../../i18n';
 import type { WebviewEl } from '../tabs';
+import { fitMenu } from '../../lib/fitMenu';
 
 const ShieldPanel = lazy(() =>
   import('../../components/ShieldPanel').then((m) => ({ default: m.ShieldPanel })),
@@ -530,6 +531,7 @@ export function BrowserChrome({
         >
           <div
             className="tab-ctx-menu"
+            ref={fitMenu}
             style={{ left: omniMenu.x, top: omniMenu.y }}
             onMouseDown={(e) => e.stopPropagation()}
           >

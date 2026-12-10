@@ -20,6 +20,7 @@ import { useT } from '../i18n';
 import { hostnameOf } from '../lib/favicon';
 import { useLinkPreview } from '../hooks/useLinkPreview';
 import { LinkPreviewPopover } from '../features/tabs/LinkPreviewPopover';
+import { fitMenu } from '../lib/fitMenu';
 import {
   BOOKMARKS_BAR_FOLDER_ID,
   BOOKMARKS_OTHER_FOLDER_ID,
@@ -580,6 +581,7 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
       {ctx ? (
         <div
           className="bookmarks-ctx"
+          ref={fitMenu}
           style={{ left: ctx.x, top: ctx.y }}
           role="menu"
           onMouseDown={(e) => e.stopPropagation()}

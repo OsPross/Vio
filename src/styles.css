@@ -25,12 +25,22 @@
   --dur-fast: 120ms;
   --dur-base: 180ms;
   --dur-slow: 320ms;
+  --dur-panel: 240ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-ios: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.32);
   --btn-sheen: rgba(255, 255, 255, 0.08);
+  /* Menus, context menus and popovers share one material. */
+  --menu-bg: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  --menu-border: color-mix(in srgb, var(--fg) 9%, transparent);
+  --menu-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.38), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
+  --menu-blur: blur(22px) saturate(160%);
+  --menu-radius: 10px;
+  --menu-row-h: 30px;
+  --menu-row-radius: 6px;
+  --menu-hover: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: 'Instrument Sans', system-ui, sans-serif;
   color: var(--fg);
   background: var(--bg);
@@ -3386,6 +3396,10 @@ html.side-panel-resizing .app {
 
 [data-theme='paper'] {
   --chrome-input: color-mix(in srgb, var(--bg) 70%, #000 6%);
+  --menu-bg: rgba(255, 255, 255, 0.86);
+  --menu-border: rgba(15, 15, 25, 0.08);
+  --menu-shadow: 0 12px 32px -10px rgba(15, 15, 25, 0.16), 0 2px 8px -2px rgba(15, 15, 25, 0.06);
+  --menu-hover: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 
 /* Home search — Paper / light themes: opaque elev, dark text, clear placeholder */

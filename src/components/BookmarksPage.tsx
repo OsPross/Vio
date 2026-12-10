@@ -44,6 +44,7 @@ import { useT } from '../i18n';
 import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { Input } from './ui/Input';
+import { fitMenu } from '../lib/fitMenu';
 
 type Props = {
   onOpen: (url: string, opts?: { newTab?: boolean }) => void;
@@ -708,6 +709,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
         >
           <div
             className="tab-ctx-menu history-ctx-menu"
+            ref={fitMenu}
             style={{ left: ctx.x, top: ctx.y }}
             onMouseDown={(e) => e.stopPropagation()}
           >
