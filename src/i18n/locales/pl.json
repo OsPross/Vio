@@ -221,7 +221,7 @@
       "name": "Nazwa"
     },
     "privacy": {
-      "preset": "Preset prywatności",
+      "preset": "Ochrona",
       "presetStandard": "Standardowa",
       "presetStrict": "Ścisła",
       "presetCustom": "Własna",
@@ -234,10 +234,10 @@
       "cookieAllow": "Zezwalaj",
       "stripTracking": "Czyść parametry śledzące z adresu",
       "stripTrackingHint": "Usuwa oznaczenia kampanii z linków; pomija banki i logowanie",
-      "secGpc": "Wysyłaj sygnał Global Privacy Control",
-      "dnt": "Wysyłaj sygnał Do Not Track",
+      "secGpc": "Proś strony, by nie sprzedawały Twoich danych",
+      "dnt": "Proś strony, by Cię nie śledziły",
       "dntHint": "W trybie Ścisła — większość serwisów i tak go ignoruje",
-      "referrerPolicy": "Ograniczaj nagłówek Referer między stronami",
+      "referrerPolicy": "Nie pokazuj stronom pełnego adresu, z którego przychodzisz",
       "clearOnQuit": "Czyść dane przy zamknięciu aplikacji",
       "clearOnQuitHint": "Domyślnie wyłączone",
       "clearOnQuitKeep": "Wyjątki przy czyszczeniu",
@@ -293,7 +293,11 @@
       "reset": "Reset",
       "resetSettingsLabel": "Przywróć domyślne ustawienia i skróty",
       "resetSettings": "Reset ustawień",
-      "resetSettingsConfirm": "Przywrócić domyślne ustawienia i skróty?"
+      "resetSettingsConfirm": "Przywrócić domyślne ustawienia i skróty?",
+      "presetLevel": "Poziom ochrony",
+      "presetStandardDesc": "Blokuje śledzenie i reklamy, nie psując stron.",
+      "presetStrictDesc": "Chroni mocniej, ale może psuć logowanie i płatności.",
+      "presetCustomDesc": "Ustawienia poniżej dobierasz samodzielnie."
     },
     "adblock": {
       "blocking": "Blokada reklam",

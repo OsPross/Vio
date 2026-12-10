@@ -221,7 +221,7 @@
       "name": "Name"
     },
     "privacy": {
-      "preset": "Privacy preset",
+      "preset": "Protection",
       "presetStandard": "Standard",
       "presetStrict": "Strict",
       "presetCustom": "Custom",
@@ -234,10 +234,10 @@
       "cookieAllow": "Allow",
       "stripTracking": "Strip tracking params from URLs",
       "stripTrackingHint": "Removes campaign tags from links; skips banks and sign-in",
-      "secGpc": "Send Global Privacy Control signal",
-      "dnt": "Send Do Not Track signal",
+      "secGpc": "Ask sites not to sell your data",
+      "dnt": "Ask sites not to track you",
       "dntHint": "In Strict mode — most sites ignore it anyway",
-      "referrerPolicy": "Limit Referer header across sites",
+      "referrerPolicy": "Don’t show sites the full address you came from",
       "clearOnQuit": "Clear data when quitting the app",
       "clearOnQuitHint": "Off by default",
       "clearOnQuitKeep": "Keep on clear",
@@ -293,7 +293,11 @@
       "reset": "Reset",
       "resetSettingsLabel": "Restore default settings and shortcuts",
       "resetSettings": "Reset settings",
-      "resetSettingsConfirm": "Restore default settings and shortcuts?"
+      "resetSettingsConfirm": "Restore default settings and shortcuts?",
+      "presetLevel": "Protection level",
+      "presetStandardDesc": "Blocks tracking and ads without breaking sites.",
+      "presetStrictDesc": "Stronger protection that may break sign-in and payments.",
+      "presetCustomDesc": "You choose the settings below yourself."
     },
     "adblock": {
       "blocking": "Ad blocking",

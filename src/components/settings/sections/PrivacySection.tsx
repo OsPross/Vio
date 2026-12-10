@@ -83,7 +83,17 @@ export function PrivacySection() {
   return (
     <div className="settings-stack">
       <SettingsGroup title={t('settings.privacy.preset')}>
-        <div className="privacy-preset-seg" role="tablist">
+        <FieldRow
+          label={t('settings.privacy.presetLevel')}
+          desc={
+            settings.privacyPreset === 'strict'
+              ? t('settings.privacy.presetStrictDesc')
+              : settings.privacyPreset === 'custom'
+                ? t('settings.privacy.presetCustomDesc')
+                : t('settings.privacy.presetStandardDesc')
+          }
+        >
+        <div className="ui-seg ui-seg-sm privacy-preset-seg" role="group" aria-label={t('settings.privacy.presetLevel')}>
           {(
             [
               ['standard', t('settings.privacy.presetStandard')],
@@ -147,9 +157,7 @@ export function PrivacySection() {
             </button>
           ))}
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45 }}>
-          {t('settings.privacy.presetHint')}
-        </p>
+        </FieldRow>
       </SettingsGroup>
 
       <SettingsGroup title={t('settings.privacy.cookies')}>
