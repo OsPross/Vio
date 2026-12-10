@@ -209,55 +209,34 @@ function pickIconRel(dir, raw) {
 }
 
 /**
- * APIs Electron / electron-chrome-extensions often lack or only partially support.
- * Used for honest "may not work fully" UI — not a hard block.
+ * Chrome APIs Electron does not provide (or only partly), mapped to what the user loses.
+ * list() returns these as note codes; the UI shows one plain sentence per code (i18n:
+ * internal.extNote.*). Not a hard block — the rest of the extension keeps working.
  */
-const LIMITED_PERMS = new Set([
-  'declarativenetrequest',
-  'declarativenetrequestwithhostaccess',
-  'declarativenetrequestfeedback',
-  'webrequestblocking',
-  'debugger',
-  'proxy',
-  'nativemessaging',
-  'identity',
-  'enterprise.deviceattributes',
-  'offscreen',
-  'sidepanel',
-  'userscripts',
-  'tabgroups',
-  'devtools',
-  'tabcapture',
-  'desktopcapture',
-]);
+const UNSUPPORTED_NOTES = [
+  { code: 'blocking', perms: ['declarativenetrequest', 'declarativenetrequestwithhostaccess'] },
+  { code: 'offscreen', perms: ['offscreen'] },
+  { code: 'nativeApp', perms: ['nativemessaging'] },
+  { code: 'signIn', perms: ['identity', 'enterprise.deviceattributes'] },
+  { code: 'sidePanel', perms: ['sidepanel'] },
+  { code: 'tabAudio', perms: ['tabcapture', 'desktopcapture'] },
+  { code: 'other', perms: ['debugger', 'proxy', 'userscripts', 'tabgroups', 'devtools'] },
+];
 
-function assessCompatibility(rec, raw) {
-  const warnings = [];
-  const perms = (rec.permissions || []).map((p) => String(p).toLowerCase());
-  const limited = perms.filter((p) => {
-    const base = p.split('.')[0];
-    return LIMITED_PERMS.has(p) || LIMITED_PERMS.has(base);
-  });
-  if (limited.length) {
-    const hasTabCapture = limited.some((p) => p.includes('tabcapture'));
-    warnings.push(
-      hasTabCapture
-        ? 'tabCapture: Electron go nie ma — Vio podłącza suwak głośności do aktywnej karty (Web Audio).'
-        : `Niedostępne lub ograniczone w Electron: ${limited.slice(0, 4).join(', ')}${limited.length > 4 ? '…' : ''}`,
-    );
+/**
+ * @returns {{ limitedSupport: boolean, warnings: string[] }} warnings = note codes
+ */
+function assessCompatibility(rec, _raw) {
+  const perms = new Set(
+    (rec.permissions || []).map((p) => String(p).toLowerCase().split('.')[0]),
+  );
+  const codes = [];
+  for (const note of UNSUPPORTED_NOTES) {
+    if (note.perms.some((p) => perms.has(p.split('.')[0]))) codes.push(note.code);
   }
-  if (looksLikeAdblocker(rec) && wantsChromeWebRequest(rec)) {
-    warnings.push('Adblocker: wstrzymuje sieciowy Ghostery (konflikt webRequest/DNR).');
-  }
-  // MV3 content/scripting extensions often work; only flag SW when other gaps exist
-  if (raw?.background?.service_worker && limited.length) {
-    warnings.push('Service worker MV3 — część chrome.* może być niedostępna.');
-  }
-  const uniq = [...new Set(warnings)];
-  return {
-    limitedSupport: uniq.length > 0,
-    warnings: uniq.slice(0, 3),
-  };
+  if (takesOverAdblock(rec)) codes.unshift('takesOverAdblock');
+  const uniq = [...new Set(codes)];
+  return { limitedSupport: uniq.length > 0, warnings: uniq.slice(0, 3) };
 }
 
 function readManifest(dir) {
@@ -318,7 +297,22 @@ function isTorSession(ses) {
   return false;
 }
 
-/** Permissions that own session.webRequest in Chromium — conflict with Ghostery. */
+/**
+ * Blocks requests through chrome.webRequest (MV2 uBlock Origin, AdGuard MV2…), which
+ * Electron does run for extensions — such an adblocker really takes over from Ghostery.
+ * declarativeNetRequest is NOT implemented in Electron: uBlock Origin Lite and other
+ * DNR-only blockers load but block nothing, so they must not switch Ghostery off.
+ */
+function blocksViaWebRequest(rec) {
+  return (rec.permissions || []).some((p) => String(p).toLowerCase() === 'webrequestblocking');
+}
+
+/** An enabled adblocker extension that actually filters the network in Electron. */
+function takesOverAdblock(rec) {
+  return Boolean(rec) && looksLikeAdblocker(rec) && blocksViaWebRequest(rec);
+}
+
+/** Permissions that touch session network filtering (informational; see takesOverAdblock). */
 function wantsChromeWebRequest(rec) {
   return (rec.permissions || []).some((p) => {
     const s = String(p).toLowerCase();
@@ -345,9 +339,7 @@ function looksLikeAdblocker(rec) {
 function syncAdblockForExtensions() {
   try {
     const adblock = require('./adblock-plus.cjs');
-    const owner = records.find(
-      (r) => r.enabled && wantsChromeWebRequest(r) && looksLikeAdblocker(r),
-    );
+    const owner = records.find((r) => r.enabled && takesOverAdblock(r));
     if (typeof adblock.setExtensionWebRequestPriority === 'function') {
       adblock.setExtensionWebRequestPriority(Boolean(owner), owner ? owner.name || owner.id : '');
     }

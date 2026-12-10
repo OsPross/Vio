@@ -298,3 +298,10 @@ html:not([data-theme='paper']) .library-page .library-switch button.on {
   background: transparent;
   box-shadow: none;
 }
+
+/* Plain-language notes about features Electron does not support. */
+.ext-card-note {
+  margin: 0 0 6px;
+  font-size: var(--text-xs);
+  color: var(--fg-2);
+}

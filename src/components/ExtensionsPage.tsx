@@ -215,7 +215,10 @@ export function ExtensionsPage() {
                   {ext.limitedSupport || (ext.warnings && ext.warnings.length > 0) ? (
                     <span
                       className="ext-card-info"
-                      title={ext.warnings?.[0] || t('internal.extLimitedSupport')}
+                      title={
+                        (ext.warnings || []).map((code) => t(`internal.extNote.${code}`)).join('\n') ||
+                        t('internal.extLimitedSupport')
+                      }
                     >
                       <Info size={12} strokeWidth={1.75} aria-hidden />
                     </span>
@@ -294,6 +297,11 @@ export function ExtensionsPage() {
               </div>
               {detailsId === ext.id ? (
                 <div className="ext-card-details">
+                  {(ext.warnings || []).map((code) => (
+                    <p key={code} className="ext-card-note">
+                      {t(`internal.extNote.${code}`)}
+                    </p>
+                  ))}
                   <label className="extensions-toggle">
                     <input
                       type="checkbox"

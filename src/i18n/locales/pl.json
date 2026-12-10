@@ -935,7 +935,17 @@
     "aboutAppVersion": "Wersja aplikacji",
     "aboutPlatform": "Platforma",
     "aboutProfile": "Profil",
-    "aboutProfileLine": "Profil {{path}}"
+    "aboutProfileLine": "Profil {{path}}",
+    "extNote": {
+      "blocking": "Blokowanie stron przez to rozszerzenie nie działa w Vio — reklamy blokuje wbudowana ochrona.",
+      "offscreen": "Część funkcji działających w tle (np. kopiowanie do schowka) może nie działać.",
+      "nativeApp": "Połączenie z aplikacją na komputerze nie działa.",
+      "signIn": "Logowanie przez konto w przeglądarce nie działa.",
+      "sidePanel": "Panel boczny rozszerzenia nie jest dostępny.",
+      "tabAudio": "Sterowanie dźwiękiem karty działa tylko jako suwak głośności.",
+      "other": "Niektóre funkcje tego rozszerzenia nie działają w Vio.",
+      "takesOverAdblock": "To rozszerzenie przejmuje blokowanie reklam od wbudowanej ochrony."
+    }
   },
   "dialogs": {
     "clearData": "Wyczyść dane przeglądania",

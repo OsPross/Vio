@@ -935,7 +935,17 @@
     "aboutAppVersion": "App version",
     "aboutPlatform": "Platform",
     "aboutProfile": "Profile",
-    "aboutProfileLine": "Profile {{path}}"
+    "aboutProfileLine": "Profile {{path}}",
+    "extNote": {
+      "blocking": "This extension’s page blocking does not work in Vio — the built-in protection blocks ads.",
+      "offscreen": "Some background features (such as copying to the clipboard) may not work.",
+      "nativeApp": "Connecting to a desktop app does not work.",
+      "signIn": "Signing in through the browser account does not work.",
+      "sidePanel": "The extension’s side panel is not available.",
+      "tabAudio": "Tab audio control works only as a volume slider.",
+      "other": "Some features of this extension do not work in Vio.",
+      "takesOverAdblock": "This extension takes over ad blocking from the built-in protection."
+    }
   },
   "dialogs": {
     "clearData": "Clear browsing data",
