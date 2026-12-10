@@ -39,7 +39,7 @@
   --menu-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.38), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
   --menu-blur: blur(22px) saturate(160%);
   --menu-radius: 10px;
-  --menu-row-h: 30px;
+  --menu-row-h: 28px;
   --menu-row-radius: 6px;
   --menu-hover: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: 'Instrument Sans', system-ui, sans-serif;

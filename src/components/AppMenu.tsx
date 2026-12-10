@@ -147,7 +147,7 @@ export function AppMenu({ actions }: Props) {
 
   const homeHint = t('chrome.unavailableOnHome');
 
-  const items: Item[] = useMemo(
+  const allItems: Item[] = useMemo(
     () => [
       {
         kind: 'action',
@@ -194,25 +194,11 @@ export function AppMenu({ actions }: Props) {
       },
       {
         kind: 'action',
-        id: 'permissions',
-        label: t('chrome.sitePermissions'),
-        icon: <Fingerprint size={16} strokeWidth={1.75} />,
-        run: () => actions.openSitePermissions(),
-      },
-      {
-        kind: 'action',
         id: 'history',
         label: t('chrome.history'),
         shortcut: acceleratorForMenuId('history'),
         icon: <History size={16} strokeWidth={1.75} />,
         run: () => actions.openHistory(),
-      },
-      {
-        kind: 'action',
-        id: 'archive',
-        label: t('chrome.archivedTabs'),
-        icon: <Archive size={16} strokeWidth={1.75} />,
-        run: () => actions.openTabArchive(),
       },
       {
         kind: 'action',
@@ -236,14 +222,6 @@ export function AppMenu({ actions }: Props) {
         label: t('chrome.extensions'),
         icon: <Puzzle size={16} strokeWidth={1.75} />,
         run: () => actions.openExtensions(),
-      },
-      {
-        kind: 'action',
-        id: 'clear',
-        label: t('chrome.clearBrowsingData'),
-        shortcut: acceleratorForMenuId('clear'),
-        icon: <Trash2 size={16} strokeWidth={1.75} />,
-        run: () => actions.clearBrowsingData(),
       },
       { kind: 'sep' },
       { kind: 'zoom' },
@@ -288,15 +266,6 @@ export function AppMenu({ actions }: Props) {
       },
       {
         kind: 'action',
-        id: 'save-pdf',
-        label: t('chrome.savePdfAs'),
-        icon: <FileDown size={16} strokeWidth={1.75} />,
-        disabled: !hasPage || !actions.savePdf,
-        hint: hasPage ? undefined : homeHint,
-        run: () => actions.savePdf?.(),
-      },
-      {
-        kind: 'action',
         id: 'copy',
         label: t('chrome.copyLink'),
         icon: <ClipboardCopy size={16} strokeWidth={1.75} />,
@@ -320,6 +289,37 @@ export function AppMenu({ actions }: Props) {
         label: t('chrome.moreTools'),
         icon: <MoreHorizontal size={16} strokeWidth={1.75} />,
         children: [
+          {
+            kind: 'action',
+            id: 'permissions',
+            label: t('chrome.sitePermissions'),
+            icon: <Fingerprint size={16} strokeWidth={1.75} />,
+            run: () => actions.openSitePermissions(),
+          },
+          {
+            kind: 'action',
+            id: 'archive',
+            label: t('chrome.archivedTabs'),
+            icon: <Archive size={16} strokeWidth={1.75} />,
+            run: () => actions.openTabArchive(),
+          },
+          {
+            kind: 'action',
+            id: 'clear',
+            label: t('chrome.clearBrowsingData'),
+            shortcut: acceleratorForMenuId('clear'),
+            icon: <Trash2 size={16} strokeWidth={1.75} />,
+            run: () => actions.clearBrowsingData(),
+          },
+          {
+            kind: 'action',
+            id: 'save-pdf',
+            label: t('chrome.savePdfAs'),
+            icon: <FileDown size={16} strokeWidth={1.75} />,
+            disabled: !hasPage || !actions.savePdf,
+            hint: hasPage ? undefined : homeHint,
+            run: () => actions.savePdf?.(),
+          },
           {
             kind: 'action',
             id: 'task',
@@ -375,6 +375,23 @@ export function AppMenu({ actions }: Props) {
     ],
     [t, actions, hasPage, homeHint],
   );
+
+  // Without a real page (new tab, internal pages) page actions are hidden, not greyed out.
+  const items: Item[] = useMemo(() => {
+    const pageOnly = new Set(['print', 'find', 'save', 'save-pdf', 'copy', 'qr', 'source']);
+    const keep = (it: Item) => hasPage || !(it.kind === 'action' && pageOnly.has(it.id));
+    const out: Item[] = [];
+    for (const it of allItems) {
+      if (!keep(it)) continue;
+      const next =
+        it.kind === 'submenu' ? { ...it, children: it.children.filter((c) => keep(c)) } : it;
+      // no leading, trailing or doubled separators
+      if (next.kind === 'sep' && (out.length === 0 || out[out.length - 1].kind === 'sep')) continue;
+      out.push(next);
+    }
+    while (out.length && out[out.length - 1].kind === 'sep') out.pop();
+    return out;
+  }, [allItems, hasPage]);
 
   const focusables = items.map((it, i) => ({ it, i })).filter(({ it }) => it.kind !== 'sep');
 
