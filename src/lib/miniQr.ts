@@ -12,8 +12,10 @@
  */
 import qrcode from 'qrcode-generator';
 
-// Byte mode must carry UTF-8 (the library default is Latin-1).
-qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+// Byte mode must carry UTF-8 (the library default is Latin-1). The ESM build Vite loads has
+// no `stringToBytesFuncs` table, so encode with TextEncoder in both builds.
+const utf8 = new TextEncoder();
+qrcode.stringToBytes = (s: string) => Array.from(utf8.encode(s));
 
 /** Required white border, in modules. */
 export const QR_QUIET_ZONE = 4;
