@@ -323,3 +323,7 @@
   ) {
   animation: none !important;
 }
+
+#root :is(.tab-ctx-menu button, .bookmarks-ctx button) {
+  white-space: nowrap;
+}
