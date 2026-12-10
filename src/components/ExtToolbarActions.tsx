@@ -31,10 +31,11 @@ export function ExtToolbarActions({
     }
   }, []);
 
+  // Main pushes a change event (install, update, remove, enable, pin). It used to poll
+  // every 2.5 s, re-reading every extension's icon from disk each time.
   useEffect(() => {
     void refreshPinned();
-    const t = window.setInterval(() => void refreshPinned(), 2500);
-    return () => window.clearInterval(t);
+    return window.shell?.onExtensionsChanged?.(() => void refreshPinned());
   }, [refreshPinned]);
 
   useEffect(() => {

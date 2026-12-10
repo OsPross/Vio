@@ -40,6 +40,7 @@ export const IpcChannels = {
   DOWNLOADS_RESUME: 'shell:downloads-resume',
   DOWNLOADS_SHOW: 'shell:downloads-show',
   EXTENSIONS_ACTIVATE_TAB: 'shell:extensions-activate-tab',
+  EXTENSIONS_CHANGED: 'shell:extensions-changed',
   EXTENSIONS_CLOSE_TAB: 'shell:extensions-close-tab',
   EXTENSIONS_INSTALL_ASK: 'shell:extensions-install-ask',
   EXTENSIONS_INSTALL_FOLDER: 'shell:extensions-install-folder',

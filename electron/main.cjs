@@ -308,6 +308,11 @@ app.whenReady().then(async () => {
   security.setPermissionAskHandler((req) => {
     mainWindow?.webContents.send('shell:permission-ask', req);
   });
+  extensions.setChangedListener(() => {
+    for (const win of appWindows) {
+      if (!win.isDestroyed()) win.webContents.send('shell:extensions-changed');
+    }
+  });
   extensions.setInstallAskHandler((req) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('shell:extensions-install-ask', req);

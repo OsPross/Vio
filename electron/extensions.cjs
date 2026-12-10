@@ -722,6 +722,7 @@ async function installFromUnpacked(srcDir, sourceLabel, identity = {}) {
     saveStore();
     await loadOneMain(rec);
     syncAdblockForExtensions();
+    notifyChanged();
     return { ok: true, extension: list().find((x) => x.id === id) };
   } finally {
     try {
@@ -1022,6 +1023,7 @@ async function setEnabled(id, enabled) {
     await unloadEverywhere(rec);
   }
   syncAdblockForExtensions();
+  notifyChanged();
   return { ok: true, extension: list().find((x) => x.id === id) };
 }
 
@@ -1047,6 +1049,7 @@ async function setPinned(id, pinned) {
   if (!rec) return { ok: false, error: 'not_found' };
   rec.pinned = Boolean(pinned);
   saveStore();
+  notifyChanged();
   return { ok: true, extension: list().find((x) => x.id === id) };
 }
 
@@ -1062,6 +1065,7 @@ async function remove(id) {
     /* */
   }
   syncAdblockForExtensions();
+  notifyChanged();
   return { ok: true };
 }
 

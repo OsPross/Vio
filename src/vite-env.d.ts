@@ -929,6 +929,8 @@ declare global {
         cb: (payload: { askId: string; extensionId: string; sourceUrl?: string; name?: string }) => void,
       ) => () => void;
       onExtensionsActivateTab: (cb: (payload: { webContentsId: number }) => void) => () => void;
+      /** Main → renderer: extension list changed (install, update, remove, enable, pin). */
+      onExtensionsChanged: (cb: () => void) => () => void;
       onExtensionsCloseTab: (cb: (payload: { webContentsId: number }) => void) => () => void;
       onHttpsWarn: (
         cb: (payload: { httpUrl: string; httpsUrl?: string; errorCode?: number }) => void,

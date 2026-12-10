@@ -295,6 +295,12 @@ contextBridge.exposeInMainWorld('shell', {
   },
   extensionsSelectTab: (webContentsId) =>
     ipcRenderer.invoke('shell:extensions-select-tab', webContentsId),
+  /** Extensions installed / updated / removed / enabled / pinned (main pushes; no polling). */
+  onExtensionsChanged: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('shell:extensions-changed', handler);
+    return () => ipcRenderer.removeListener('shell:extensions-changed', handler);
+  },
   onExtensionsActivateTab: (cb) => {
     const handler = (_e, payload) => cb(payload);
     ipcRenderer.on('shell:extensions-activate-tab', handler);
