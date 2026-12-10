@@ -984,7 +984,6 @@
     "permissionNotifications": "notifications",
     "permissionDisplayCapture": "screen",
     "permissionWebauthn": "passkey",
-    "extInstallInVio": "Install extension in",
     "savePassword": "Save password?",
     "savePasswordNever": "Never for this site",
     "savePasswordNotNow": "Not now",
@@ -996,7 +995,9 @@
     "extInstallConfirm": "Install",
     "httpsWarn": "This connection may be unsafe",
     "externalProtocol": "Open this link outside the browser?",
-    "externalProtocolTitle": "External protocol"
+    "externalProtocolTitle": "External protocol",
+    "extInstallNamed": "Install “{{name}}” in Vio?",
+    "extInstallUnnamed": "Install this extension in Vio?"
   },
   "widgets": {
     "notes": "Notes",

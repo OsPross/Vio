@@ -984,7 +984,6 @@
     "permissionNotifications": "powiadomień",
     "permissionDisplayCapture": "ekranu",
     "permissionWebauthn": "klucza / passkey",
-    "extInstallInVio": "Zainstalować rozszerzenie w",
     "savePassword": "Zapisać hasło?",
     "savePasswordNever": "Nigdy dla tej witryny",
     "savePasswordNotNow": "Nie teraz",
@@ -996,7 +995,9 @@
     "extInstallConfirm": "Zainstaluj",
     "httpsWarn": "Połączenie może być niebezpieczne",
     "externalProtocol": "Otworzyć link poza przeglądarką?",
-    "externalProtocolTitle": "Zewnętrzny protokół"
+    "externalProtocolTitle": "Zewnętrzny protokół",
+    "extInstallNamed": "Zainstalować „{{name}}” w Vio?",
+    "extInstallUnnamed": "Zainstalować to rozszerzenie w Vio?"
   },
   "widgets": {
     "notes": "Notatki",

@@ -290,10 +290,9 @@ export function StageOverlays({
         <div className="perm-bar ext-install-bar" role="alertdialog">
           <Puzzle size={16} strokeWidth={1.75} aria-hidden />
           <span>
-            {t('dialogs.extInstallInVio')} <strong>Vio</strong>?
-            <span className="ext-install-id" title={extInstallAsk.extensionId}>
-              {extInstallAsk.extensionId.slice(0, 8)}…
-            </span>
+            {extInstallAsk.name
+              ? t('dialogs.extInstallNamed', { name: extInstallAsk.name })
+              : t('dialogs.extInstallUnnamed')}
           </span>
           <div className="pw-save-actions">
             <button

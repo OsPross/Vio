@@ -926,7 +926,7 @@ declare global {
       ) => Promise<{ ok: boolean; error?: string; url?: string }>;
       extensionsSelectTab: (webContentsId: number) => Promise<{ ok: boolean }>;
       onExtensionsInstallAsk: (
-        cb: (payload: { askId: string; extensionId: string; sourceUrl?: string }) => void,
+        cb: (payload: { askId: string; extensionId: string; sourceUrl?: string; name?: string }) => void,
       ) => () => void;
       onExtensionsActivateTab: (cb: (payload: { webContentsId: number }) => void) => () => void;
       onExtensionsCloseTab: (cb: (payload: { webContentsId: number }) => void) => () => void;

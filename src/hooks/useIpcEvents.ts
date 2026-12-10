@@ -13,6 +13,8 @@ export type ExtInstallAsk = {
   askId: string;
   extensionId: string;
   sourceUrl?: string;
+  /** Extension name from the Web Store page title. */
+  name?: string;
 };
 
 export type HttpsWarn = { httpUrl: string; httpsUrl: string };

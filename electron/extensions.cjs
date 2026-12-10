@@ -76,6 +76,13 @@ function respondInstallAsk(askId, allow) {
  * @param {{ extensionId: string, sourceUrl?: string }} opts
  * @returns {Promise<boolean>}
  */
+/** Failed install → one plain sentence for the UI; the technical reason goes to the log. */
+function friendlyResult(result) {
+  if (!result || result.ok || result.canceled || !result.error) return result;
+  console.warn('[ext] install failed:', result.error);
+  return { ...result, error: friendlyInstallError(result.error) };
+}
+
 function askInstallConfirm(opts) {
   const extensionId = String(opts?.extensionId || '');
   return new Promise((resolve) => {
@@ -95,6 +102,7 @@ function askInstallConfirm(opts) {
         askId,
         extensionId,
         sourceUrl: typeof opts.sourceUrl === 'string' ? opts.sourceUrl : '',
+        name: typeof opts.name === 'string' ? opts.name.slice(0, 80) : '',
       });
     } catch (err) {
       console.warn('[ext] install ask', err && err.message);
@@ -1484,7 +1492,7 @@ function register(ipcMain, wrapApp, wrapAppOrGuest) {
   ipcMain.handle('shell:extensions-install-folder', wrapApp(async (e) => {
     const { BrowserWindow } = require('electron');
     const parent = BrowserWindow.fromWebContents(e.sender);
-    return pickAndInstall(parent);
+    return friendlyResult(await pickAndInstall(parent));
   }));
   ipcMain.handle(
     'shell:extensions-install-store',
@@ -1498,19 +1506,24 @@ function register(ipcMain, wrapApp, wrapAppOrGuest) {
           wc && !wc.isDestroyed() && typeof wc.getType === 'function' && wc.getType() === 'webview';
         if (isGuest) {
           let sourceUrl = '';
+          let name = '';
           try {
             sourceUrl = typeof wc.getURL === 'function' ? wc.getURL() : '';
+            // Store page title is "<Extension name> - Chrome Web Store": show the name.
+            name = String(wc.getTitle?.() || '')
+              .replace(/\s*[-–—]\s*Chrome Web Store\s*$/i, '')
+              .trim();
           } catch {
             /* */
           }
-          const allowed = await askInstallConfirm({ extensionId: id, sourceUrl });
+          const allowed = await askInstallConfirm({ extensionId: id, sourceUrl, name });
           if (!allowed) return { ok: false, canceled: true };
         }
       } catch (err) {
         console.warn('[ext] install confirm', err && err.message);
         return { ok: false, error: 'Nie udało się potwierdzić instalacji' };
       }
-      return installFromStore(id);
+      return friendlyResult(await installFromStore(id));
     }),
   );
   ipcMain.handle(
@@ -1526,7 +1539,7 @@ function register(ipcMain, wrapApp, wrapAppOrGuest) {
   ipcMain.handle('shell:extensions-remove', wrapApp((_e, id) => remove(String(id || ''))));
   ipcMain.handle(
     'shell:extensions-update',
-    wrapApp((_e, id) => updateFromStore(String(id || ''))),
+    wrapApp(async (_e, id) => friendlyResult(await updateFromStore(String(id || '')))),
   );
   ipcMain.handle(
     'shell:extensions-open-action',
