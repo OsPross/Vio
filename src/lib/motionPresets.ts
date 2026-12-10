@@ -1,16 +1,22 @@
-/** Motion presets — keep numeric values in sync with `src/styles/motion.css` tokens. */
+/** Motion presets — mirror the :root tokens in src/styles.css
+ *  (--ease-out, --ease-spring, --dur-fast 120ms, --dur-panel 240ms). */
 
-/** iOS spring — cubic-bezier(0.22, 1, 0.36, 1) */
+/** --ease-out: cubic-bezier(0.22, 1, 0.36, 1) — hovers, fades, exits */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export const EASE_IOS = EASE_OUT;
+/** --ease-spring: cubic-bezier(0.32, 0.72, 0, 1) — panels, popovers, views */
+export const EASE_SPRING = [0.32, 0.72, 0, 1] as const;
 
 /** Seconds (Motion / Framer API). */
 export const DURATION = {
-  viewIn: 0.2,
-  viewOut: 0.16,
-  section: 0.18,
-  popup: 0.2,
-  popupOut: 0.14,
+  fast: 0.12,
+  panel: 0.24,
+  viewIn: 0.24,
+  viewOut: 0.14,
+  section: 0.2,
+  popup: 0.22,
+  popupOut: 0.12,
+  reduced: 0.06,
 } as const;
 
 export type MotionFlags = {
@@ -36,7 +42,19 @@ export function viewTransition(reduced: boolean) {
     exit: reduced
       ? { opacity: 0, transition: { duration: exitDur, ease: EASE_OUT } }
       : { opacity: 0, y: -4, scale: 0.99, transition: { duration: exitDur, ease: EASE_OUT } },
-    transition: { duration: enterDur, ease: EASE_OUT },
+    transition: { duration: enterDur, ease: reduced ? EASE_OUT : EASE_SPRING },
+  };
+}
+
+/** Tab strip: tabs grow in from their left edge and shrink away on close. */
+export function tabTransition(reduced: boolean) {
+  return {
+    initial: reduced ? { opacity: 0 } : { opacity: 0, scaleX: 0.85 },
+    animate: { opacity: 1, scaleX: 1 },
+    exit: reduced
+      ? { opacity: 0, transition: { duration: DURATION.reduced, ease: EASE_OUT } }
+      : { opacity: 0, scaleX: 0.85, transition: { duration: DURATION.fast, ease: EASE_OUT } },
+    transition: { duration: reduced ? DURATION.reduced : DURATION.panel, ease: EASE_SPRING },
   };
 }
 
@@ -65,6 +83,6 @@ export function popupTransition(reduced: boolean) {
     exit: reduced
       ? { opacity: 0, transition: { duration: exitDur, ease: EASE_OUT } }
       : { opacity: 0, scale: 0.96, y: -2, transition: { duration: exitDur, ease: EASE_OUT } },
-    transition: { duration: enterDur, ease: EASE_OUT },
+    transition: { duration: enterDur, ease: reduced ? EASE_OUT : EASE_SPRING },
   };
 }

@@ -9,6 +9,7 @@ import { sleepTabNow } from '../../lib/tabDiscard';
 import { isInternalPageUrl, titleForInternalUrl } from '../../lib/tabNavigate';
 import { isPrivateTab, isTorTab, useStore } from '../../store';
 import { fitMenu } from '../../lib/fitMenu';
+import { tabTransition } from '../../lib/motionPresets';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -75,6 +76,7 @@ export function TabStrip({
     !settings.uiMotion ||
     (typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const tabMotion = tabTransition(Boolean(motionOff));
 
   return (
     <>
@@ -144,10 +146,10 @@ export function TabStrip({
                     closeTab(t.id);
                   }
                 }}
-                initial={motionOff ? { opacity: 0 } : { opacity: 0, scaleX: 0.85 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                exit={motionOff ? { opacity: 0 } : { opacity: 0, scaleX: 0.85 }}
-                transition={{ duration: motionOff ? 0.12 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                initial={tabMotion.initial}
+                animate={tabMotion.animate}
+                exit={tabMotion.exit}
+                transition={tabMotion.transition}
                 style={{ originX: 0 }}
                 title={
                   t.discarded && t.id !== activeId

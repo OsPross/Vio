@@ -87,12 +87,12 @@
 .motion-on .bookmarks-bar-grid,
 .motion-on .sbtn {
   transition:
-    transform var(--dur-base) var(--ease-ios),
-    opacity var(--dur-base) var(--ease-ios),
-    filter var(--dur-base) var(--ease-ios),
-    background-color var(--dur-base) ease,
-    box-shadow var(--dur-base) ease,
-    color var(--dur-base) ease;
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .motion-on .icon-btn:hover:not(:disabled),

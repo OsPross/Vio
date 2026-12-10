@@ -275,12 +275,11 @@ html:not([data-theme='paper']).glass-on .omnibox.glass {
 .motion-on .bookmarks-bar-overflow-menu,
 .motion-on .bookmarks-ctx,
 .motion-on .bookmark-popover,
-.motion-on .chrome-flyout,
 .motion-on .omni-suggest,
 .motion-on .cmdk-panel,
 .motion-on .tab-ctx-menu,
 .motion-on .hw-settings-pop {
-  animation: vio-pop-in 200ms var(--ease-ios) both;
+  animation: vio-pop-in var(--dur-panel) var(--ease-spring) both;
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow: var(--shadow-lift);
@@ -297,9 +296,8 @@ html:not([data-theme='paper']).glass-on .omnibox.glass {
   }
 }
 
-.motion-on .about-view-fade,
 .motion-on .settings-section-fade {
-  animation: vio-view-in 200ms var(--ease-ios) both;
+  animation: vio-view-in var(--dur-panel) var(--ease-spring) both;
 }
 
 @keyframes vio-view-in {

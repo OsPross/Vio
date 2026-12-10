@@ -21,7 +21,7 @@ import {
 } from '../../store';
 import { useT } from '../../i18n';
 import { useLinkPreview } from '../../hooks/useLinkPreview';
-import { isMotionOff } from '../../lib/motionPresets';
+import { DURATION, EASE_OUT, isMotionOff } from '../../lib/motionPresets';
 import { LinkPreviewPopover } from './LinkPreviewPopover';
 import { TabWebview, type SaveOffer, type WebviewEl } from './TabWebview';
 
@@ -162,9 +162,9 @@ export function TabContent({
     animate: { opacity: 1 },
     exit: {
       opacity: 0,
-      transition: { duration: motionOff ? 0.06 : 0.12, ease: [0.16, 1, 0.3, 1] as const },
+      transition: { duration: motionOff ? DURATION.reduced : DURATION.fast, ease: EASE_OUT },
     },
-    transition: { duration: motionOff ? 0.06 : 0.14, ease: [0.16, 1, 0.3, 1] as const },
+    transition: { duration: motionOff ? DURATION.reduced : DURATION.fast, ease: EASE_OUT },
   };
   const aboutKey = active?.url || 'about';
 

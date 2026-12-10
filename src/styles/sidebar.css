@@ -31,7 +31,6 @@
 }
 .app.sidebar-docked .stage {
   margin-left: var(--side-total);
-  transition: margin-left 0.22s var(--ease-out);
 }
 html.side-panel-resizing .app.sidebar-docked .stage {
   transition: none;
