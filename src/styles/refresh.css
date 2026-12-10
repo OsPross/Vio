@@ -405,9 +405,6 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-#root .dl-btn .dl-ring circle:last-child {
-  transition: stroke-dasharray var(--dur-base) var(--ease-out);
-}
 #root .dl-btn.busy .dl-badge {
   display: none;
 }
@@ -462,4 +459,35 @@
   width: 100%;
   transform-origin: left center;
   transition: transform var(--dur-base) var(--ease-out);
+}
+
+/* —— Tor and private windows: quiet tint on the top chrome and a hairline frame —— */
+#root .app.window-tor {
+  --win-tint: var(--tint-tor);
+}
+#root .app.window-private {
+  --win-tint: var(--tint-private);
+}
+#root .app:is(.window-tor, .window-private) :is(.tabs, .bar) {
+  background: color-mix(in srgb, var(--win-tint) 12%, var(--chrome));
+}
+#root .app:is(.window-tor, .window-private) .bar .omnibox::before {
+  background: color-mix(in srgb, var(--win-tint) 10%, color-mix(in srgb, var(--fg) 6%, transparent));
+}
+#root .app:is(.window-tor, .window-private)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--win-tint) 55%, transparent);
+}
+[data-theme='paper'] #root .app:is(.window-tor, .window-private) :is(.tabs, .bar) {
+  background: color-mix(in srgb, var(--win-tint) 9%, var(--chrome));
+}
+#root .app:is(.window-private, .window-tor) .tabs {
+  opacity: 1;
+}
+#root .app:is(.window-private, .window-tor) .tab:is(.private-tab, .tor-tab) {
+  filter: none;
 }

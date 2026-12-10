@@ -41,6 +41,9 @@
   --menu-radius: 10px;
   --menu-row-h: 28px;
   --menu-row-radius: 6px;
+  /* Window tints: Tor = violet, private = cool grey (chrome and frame only). */
+  --tint-tor: #8b6cf2;
+  --tint-private: #7f8ea3;
   --menu-hover: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: 'Instrument Sans', system-ui, sans-serif;
   color: var(--fg);
