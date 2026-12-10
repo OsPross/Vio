@@ -5811,3 +5811,35 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 }
 
 /* extensions-* layout → styles/chrome-pages.css */
+
+/* Bookmarks bar "new tab only": floats over the start page in the stage cell. */
+.app.bookmarks-bar-overlay .main > .stage,
+.app.bookmarks-bar-overlay .main > .bookmarks-bar-slot {
+  grid-row: 4;
+  grid-column: 1;
+}
+.app.bookmarks-bar-overlay .main > .bookmarks-bar-slot {
+  align-self: start;
+  position: relative;
+  z-index: 6;
+  height: 30px;
+  animation: vio-fade-in var(--dur-base) var(--ease-out) both;
+}
+.app.bookmarks-bar-overlay .bookmarks-bar-wrap {
+  background: transparent;
+  border-bottom: 0;
+}
+@keyframes vio-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-reduce-motion='on'] .app.bookmarks-bar-overlay .main > .bookmarks-bar-slot {
+  animation: none;
+}
+.app.sidebar-docked.bookmarks-bar-overlay .main > .bookmarks-bar-slot {
+  margin-left: var(--side-total);
+}

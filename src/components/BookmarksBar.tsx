@@ -67,6 +67,13 @@ function barBookmarks(bookmarks: Bookmark[]): Bookmark[] {
   );
 }
 
+/** Anything to show on the bar (bookmarks or subfolders in the bar folder)? */
+export function hasBookmarksBarContent(bookmarks: Bookmark[], folders: BookmarkFolder[]): boolean {
+  return (
+    barBookmarks(bookmarks).length > 0 || folders.some((f) => f.parentId === BOOKMARKS_BAR_FOLDER_ID)
+  );
+}
+
 function bookmarksInFolder(bookmarks: Bookmark[], folderId: string): Bookmark[] {
   return bookmarks.filter((b) => (b.folderId ?? BOOKMARKS_OTHER_FOLDER_ID) === folderId);
 }
@@ -129,9 +136,10 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
   const t = useT();
   const mode = useStore((s) => s.settings.bookmarksBarMode ?? (s.settings.showBookmarksBar ? 'always' : 'never'));
   const linkPreviewEnabled = useStore((s) => s.settings.linkPreviewEnabled !== false);
-  const show = shouldShowBookmarksBar(mode, activeUrl);
   const bookmarks = useStore((s) => s.bookmarks);
   const bookmarkFolders = useStore((s) => s.bookmarkFolders);
+  const show =
+    hasBookmarksBarContent(bookmarks, bookmarkFolders) && shouldShowBookmarksBar(mode, activeUrl);
   const removeBookmark = useStore((s) => s.removeBookmark);
   const updateBookmark = useStore((s) => s.updateBookmark);
   const reorderBookmarks = useStore((s) => s.reorderBookmarks);

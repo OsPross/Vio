@@ -12,7 +12,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { X } from 'lucide-react';
-import { BookmarksBar, shouldShowBookmarksBar } from '../../components/BookmarksBar';
+import { BookmarksBar, hasBookmarksBarContent, shouldShowBookmarksBar } from '../../components/BookmarksBar';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import type { TorStatusInfo } from '../../components/TorLanding';
 import { BrowserChrome } from '../omnibox';
@@ -238,13 +238,18 @@ export function AppChrome({
   const t = useT();
   const settings = useStore((s) => s.settings);
   const bookmarks = useStore((s) => s.bookmarks);
+  const bookmarkFolders = useStore((s) => s.bookmarkFolders);
   const newTab = useStore((s) => s.newTab);
   const setSettingsTab = useStore((s) => s.setSettingsTab);
   const patchSettings = useStore((s) => s.patchSettings);
-  const bookmarksBarVisible = shouldShowBookmarksBar(
-    settings.bookmarksBarMode ?? (settings.showBookmarksBar ? 'always' : 'never'),
-    active?.url,
-  );
+  const bookmarksBarMode =
+    settings.bookmarksBarMode ?? (settings.showBookmarksBar ? 'always' : 'never');
+  // No bookmarks → no empty row. "New tab only" floats over the start page, so showing or
+  // hiding it never resizes the page area (no webview jump).
+  const bookmarksBarVisible =
+    hasBookmarksBarContent(bookmarks, bookmarkFolders) &&
+    shouldShowBookmarksBar(bookmarksBarMode, active?.url);
+  const bookmarksBarOverlay = bookmarksBarVisible && bookmarksBarMode === 'newtab';
 
   const pageUrlForShare =
     active &&
@@ -377,7 +382,8 @@ export function AppChrome({
         htmlFullscreen ? 'html-fullscreen' : '',
         windowMode === 'private' ? 'window-private' : '',
         windowMode === 'tor' ? 'window-tor' : '',
-        bookmarksBarVisible ? 'has-bookmarks-bar' : '',
+        bookmarksBarVisible && !bookmarksBarOverlay ? 'has-bookmarks-bar' : '',
+        bookmarksBarOverlay ? 'bookmarks-bar-overlay' : '',
       ]
         .filter(Boolean)
         .join(' ')}
