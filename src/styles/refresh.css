@@ -384,3 +384,9 @@
   text-overflow: clip;
   flex: 0 0 auto;
 }
+
+/* Pointer context menus open/close through motion (MENU_MOTION), not a CSS keyframe. */
+#root .motion-on :is(.tab-ctx-menu, .bookmarks-ctx),
+#root :is(.tab-ctx-menu, .bookmarks-ctx) {
+  animation: none;
+}

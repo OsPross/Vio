@@ -1,3 +1,5 @@
+import { MENU_MOTION } from '../lib/motionPresets';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   useCallback,
   useEffect,
@@ -506,7 +508,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
         )}
       </div>
 
-      {ctx && (
+      <AnimatePresence>{ctx && (
         <div
           className="tab-ctx-backdrop"
           onMouseDown={() => setCtx(null)}
@@ -515,7 +517,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
             setCtx(null);
           }}
         >
-          <div
+          <motion.div {...MENU_MOTION}
             className="tab-ctx-menu history-ctx-menu"
             ref={fitMenu}
             style={{ left: ctx.x, top: ctx.y }}
@@ -568,9 +570,9 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
               {t('internal.historyRemoveFromSite')}
               <Globe size={13} />
             </button>
-          </div>
+          </motion.div>
         </div>
-      )}
+      )}</AnimatePresence>
     </InternalPage>
   );
 }

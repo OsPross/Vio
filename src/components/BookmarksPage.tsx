@@ -1,3 +1,5 @@
+import { MENU_MOTION } from '../lib/motionPresets';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   useEffect,
   useMemo,
@@ -695,7 +697,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
       </DndContext>
       )}
 
-      {ctx && (
+      <AnimatePresence>{ctx && (
         <div
           className="tab-ctx-backdrop"
           onMouseDown={() => {
@@ -707,7 +709,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
             setCtx(null);
           }}
         >
-          <div
+          <motion.div {...MENU_MOTION}
             className="tab-ctx-menu history-ctx-menu"
             ref={fitMenu}
             style={{ left: ctx.x, top: ctx.y }}
@@ -778,9 +780,9 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
                 ))}
               </>
             )}
-          </div>
+          </motion.div>
         </div>
-      )}
+      )}</AnimatePresence>
     </InternalPage>
   );
 }

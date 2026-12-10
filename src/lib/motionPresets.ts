@@ -86,3 +86,10 @@ export function popupTransition(reduced: boolean) {
     transition: { duration: enterDur, ease: reduced ? EASE_OUT : EASE_SPRING },
   };
 }
+
+/** Context menus: open and close like the ≡ menu (scale + fade from the anchor corner). */
+export const MENU_MOTION = {
+  initial: { opacity: 0, scale: 0.95 },
+  animate: { opacity: 1, scale: 1, transition: { duration: DURATION.popup, ease: EASE_SPRING } },
+  exit: { opacity: 0, scale: 0.96, transition: { duration: DURATION.popupOut, ease: EASE_OUT } },
+};

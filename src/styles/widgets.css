@@ -387,9 +387,8 @@
 }
 /* Position transitions ONLY during center-all / preset apply — never on resize */
 .hw-canvas.is-animating-place:not(.is-reduced) > .hw-card.hw-place {
-  transition:
-    left 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    top 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  /* moved by a FLIP transform in WidgetStrip (no left/top animation) */
+  transition: none;
 }
 .hw-canvas.is-animating-place.is-reduced > .hw-card.hw-place,
 [data-reduce-motion='on'] .hw-canvas.is-animating-place > .hw-card.hw-place {
@@ -541,10 +540,7 @@ html[data-theme='paper'] {
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--hw-card-shadow);
-  transition:
-    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-panel) var(--ease-spring);
 }
 
 /* Card styles (Personalize → Widżety → Styl kart): same shape, different surface */

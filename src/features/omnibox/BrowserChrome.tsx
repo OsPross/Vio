@@ -1,3 +1,5 @@
+import { MENU_MOTION } from '../../lib/motionPresets';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   lazy,
   Suspense,
@@ -521,7 +523,7 @@ export function BrowserChrome({
         </div>
       </div>
 
-      {omniMenu && (
+      <AnimatePresence>{omniMenu && (
         <div
           className="tab-ctx-backdrop"
           onMouseDown={() => setOmniMenu(null)}
@@ -530,7 +532,7 @@ export function BrowserChrome({
             setOmniMenu(null);
           }}
         >
-          <div
+          <motion.div {...MENU_MOTION}
             className="tab-ctx-menu"
             ref={fitMenu}
             style={{ left: omniMenu.x, top: omniMenu.y }}
@@ -603,9 +605,9 @@ export function BrowserChrome({
               {t('chrome.selectAll')}
               <kbd>Ctrl+A</kbd>
             </button>
-          </div>
+          </motion.div>
         </div>
-      )}
+      )}</AnimatePresence>
     </>
   );
 }

@@ -57,8 +57,14 @@ export function LibrarySwitcher({ active }: { active: LibraryTab }) {
         <motion.span
           className="library-switch-thumb"
           aria-hidden
-          initial={motionOff || !from ? false : { x: from.x, width: from.width }}
-          animate={{ x: thumb.x, width: thumb.width }}
+          // Width is set, never animated: the move is x + scaleX (transform only).
+          style={{ width: thumb.width, originX: 0 }}
+          initial={
+            motionOff || !from || !thumb.width
+              ? false
+              : { x: from.x, scaleX: from.width / thumb.width }
+          }
+          animate={{ x: thumb.x, scaleX: 1 }}
           transition={motionOff ? { duration: 0 } : SPRING}
         />
       ) : null}

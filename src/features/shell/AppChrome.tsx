@@ -1,3 +1,5 @@
+import { MENU_MOTION } from '../../lib/motionPresets';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   lazy,
   Suspense,
@@ -585,7 +587,7 @@ export function AppChrome({
             onAccept={acceptCrashRestore}
             onDecline={declineCrashRestore}
           />
-          {sidebarMenu && (
+          <AnimatePresence>{sidebarMenu && (
             <div
               className="tab-ctx-backdrop"
               onMouseDown={() => setSidebarMenu(null)}
@@ -594,7 +596,7 @@ export function AppChrome({
                 setSidebarMenu(null);
               }}
             >
-              <div
+              <motion.div {...MENU_MOTION}
                 className="tab-ctx-menu"
                 ref={fitMenu}
                 style={{ left: sidebarMenu.x, top: sidebarMenu.y }}
@@ -639,9 +641,9 @@ export function AppChrome({
                   {t('chrome.hideSidebarBar')}
                   <kbd>Ctrl+B</kbd>
                 </button>
-              </div>
+              </motion.div>
             </div>
-          )}
+          )}</AnimatePresence>
           <HttpsWarnOverlay
             httpsWarn={httpsWarn}
             setHttpsWarn={setHttpsWarn}

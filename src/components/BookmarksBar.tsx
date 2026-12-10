@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MENU_MOTION } from '../lib/motionPresets';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   DndContext,
   PointerSensor,
@@ -586,8 +588,8 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
         </div>
       </div>
 
-      {ctx ? (
-        <div
+      <AnimatePresence>{ctx ? (
+        <motion.div {...MENU_MOTION}
           className="bookmarks-ctx"
           ref={fitMenu}
           style={{ left: ctx.x, top: ctx.y }}
@@ -702,8 +704,8 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
               {t('bookmarks.ctxNewFolder')}
             </button>
           ) : null}
-        </div>
-      ) : null}
+        </motion.div>
+      ) : null}</AnimatePresence>
 
       {tip ? (
         <div className="bookmarks-bar-tip" style={{ left: tip.x, top: tip.y }} role="tooltip">

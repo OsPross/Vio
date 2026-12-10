@@ -9,7 +9,7 @@ import { sleepTabNow } from '../../lib/tabDiscard';
 import { isInternalPageUrl, titleForInternalUrl } from '../../lib/tabNavigate';
 import { isPrivateTab, isTorTab, useStore } from '../../store';
 import { fitMenu } from '../../lib/fitMenu';
-import { tabTransition } from '../../lib/motionPresets';
+import { tabTransition, MENU_MOTION } from '../../lib/motionPresets';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -255,7 +255,7 @@ export function TabStrip({
         </button>
       </div>
 
-      {newTabMenu && (
+      <AnimatePresence>{newTabMenu && (
         <div
           className="tab-ctx-backdrop"
           onMouseDown={() => setNewTabMenu(null)}
@@ -264,7 +264,7 @@ export function TabStrip({
             setNewTabMenu(null);
           }}
         >
-          <div
+          <motion.div {...MENU_MOTION}
             className="tab-ctx-menu"
             ref={fitMenu}
             style={{ left: newTabMenu.x, top: newTabMenu.y }}
@@ -300,10 +300,10 @@ export function TabStrip({
             >
               {tr('tabs.newTorWindow')}
             </button>
-          </div>
+          </motion.div>
         </div>
-      )}
-      {tabMenu && (
+      )}</AnimatePresence>
+      <AnimatePresence>{tabMenu && (
         <div
           className="tab-ctx-backdrop"
           onMouseDown={() => setTabMenu(null)}
@@ -312,7 +312,7 @@ export function TabStrip({
             setTabMenu(null);
           }}
         >
-          <div
+          <motion.div {...MENU_MOTION}
             className="tab-ctx-menu"
             ref={fitMenu}
             style={{ left: tabMenu.x, top: tabMenu.y }}
@@ -440,9 +440,9 @@ export function TabStrip({
                 </>
               );
             })()}
-          </div>
+          </motion.div>
         </div>
-      )}
+      )}</AnimatePresence>
     </>
   );
 }

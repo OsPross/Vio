@@ -563,7 +563,34 @@ export function WidgetStrip({
     [editMode, locked, stripMode, applyDragFrame, endDrag],
   );
 
+  // FLIP: remember where every card was, then (after the new layout renders) play the
+  // offset back to zero with a transform — left/top/width/height never animate.
+  const flipFromRef = useRef<Map<string, DOMRect> | null>(null);
+  const recordFlip = () => {
+    const m = new Map<string, DOMRect>();
+    cardRefs.current.forEach((el, key) => m.set(key, el.getBoundingClientRect()));
+    flipFromRef.current = m;
+  };
+  useLayoutEffect(() => {
+    const from = flipFromRef.current;
+    if (!from) return;
+    flipFromRef.current = null;
+    cardRefs.current.forEach((el, key) => {
+      const a = from.get(key);
+      if (!a) return;
+      const b = el.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+      );
+    });
+  });
+
   const centerAll = () => {
+    if (!reduced) recordFlip();
     pushUndo(widgets, chrome);
     setChrome(layoutHomeChromeCentered());
     onChange(layoutWidgetsInCenteredRow(widgets));
