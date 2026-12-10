@@ -945,7 +945,8 @@
       "tabAudio": "Tab audio control works only as a volume slider.",
       "other": "Some features of this extension do not work in Vio.",
       "takesOverAdblock": "This extension takes over ad blocking from the built-in protection."
-    }
+    },
+    "extOptions": "Extension options"
   },
   "dialogs": {
     "clearData": "Clear browsing data",

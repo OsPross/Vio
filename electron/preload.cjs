@@ -119,6 +119,7 @@ contextBridge.exposeInMainWorld('shell', {
   extensionsRemove: (id) => ipcRenderer.invoke('shell:extensions-remove', id),
   extensionsUpdate: (id) => ipcRenderer.invoke('shell:extensions-update', id),
   extensionsOpenAction: (id, opts) => ipcRenderer.invoke('shell:extensions-open-action', id, opts),
+  extensionsOpenOptions: (id) => ipcRenderer.invoke('shell:extensions-open-options', id),
   onExtensionsInstallAsk: (cb) => {
     const handler = (_e, payload) => cb(payload);
     ipcRenderer.on('shell:extensions-install-ask', handler);

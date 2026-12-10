@@ -881,6 +881,7 @@ declare global {
           canUpdate?: boolean;
           usesWebRequest?: boolean;
           hasPopup?: boolean;
+          hasOptions?: boolean;
         }[];
       }>;
       extensionsInstallFolder: () => Promise<{
@@ -924,6 +925,8 @@ declare global {
           webContentsId?: number;
         },
       ) => Promise<{ ok: boolean; error?: string; url?: string }>;
+      /** Opens the extension's options page (options_ui / options_page) in its own window. */
+      extensionsOpenOptions: (id: string) => Promise<{ ok: boolean; error?: string }>;
       extensionsSelectTab: (webContentsId: number) => Promise<{ ok: boolean }>;
       onExtensionsInstallAsk: (
         cb: (payload: { askId: string; extensionId: string; sourceUrl?: string; name?: string }) => void,

@@ -582,6 +582,7 @@ function list() {
     let warnings = [];
     let displayName = r.name;
     let hasPopup = false;
+    let hasOptions = false;
     try {
       if (fs.existsSync(r.path)) {
         const meta = readManifest(r.path);
@@ -598,6 +599,7 @@ function list() {
         }
         const action = meta.raw?.action || meta.raw?.browser_action;
         hasPopup = Boolean(action && typeof action === 'object' && action.default_popup);
+        hasOptions = Boolean(meta.raw?.options_ui?.page || meta.raw?.options_page);
       }
     } catch {
       /* */
@@ -612,6 +614,7 @@ function list() {
       limitedSupport,
       warnings,
       hasPopup,
+      hasOptions,
       canUpdate: Boolean(
         (r.chromeId && isChromeExtensionId(r.chromeId)) ||
           (isChromeExtensionId(r.id) && String(r.source || '').startsWith('cws:')),
@@ -1083,8 +1086,74 @@ function setChangedListener(fn) {
   onChanged = typeof fn === 'function' ? fn : null;
 }
 
+/** Window background behind extension pages: matches the current light/dark look. */
+function extensionWindowBackground() {
+  try {
+    const { nativeTheme } = require('electron');
+    return nativeTheme.shouldUseDarkColors ? '#1e1f24' : '#ffffff';
+  } catch {
+    return '#ffffff';
+  }
+}
+
 /** @type {import('electron').BrowserWindow | null} */
 let actionPopupWin = null;
+/** @type {Map<string, import('electron').BrowserWindow>} */
+const optionsWindows = new Map();
+
+/** Open the extension's options page (options_ui / options_page) in its own window. */
+async function openOptions(id) {
+  const key = String(id || '');
+  const rec = records.find((r) => r.id === key || r.chromeId === key);
+  if (!rec) return { ok: false, error: 'Nie znaleziono rozszerzenia' };
+  let page = '';
+  try {
+    const raw = readManifest(rec.path).raw || {};
+    page = String(raw.options_ui?.page || raw.options_page || '').replace(/^\//, '');
+  } catch {
+    page = '';
+  }
+  if (!page) return { ok: false, error: 'To rozszerzenie nie ma ustawień.' };
+  if (!rec.enabled) {
+    const en = await setEnabled(rec.id, true);
+    if (!en?.ok) return { ok: false, error: 'Nie udało się włączyć rozszerzenia.' };
+  } else if (!loadedMain.has(rec.id)) {
+    await loadOneMain(rec);
+  }
+  const existing = optionsWindows.get(rec.id);
+  if (existing && !existing.isDestroyed()) {
+    existing.focus();
+    return { ok: true };
+  }
+  const extId = loadedMain.get(rec.id)?.id || rec.chromeId || rec.id;
+  const { BrowserWindow } = require('electron');
+  const parent = getMainWindow?.() || null;
+  const win = new BrowserWindow({
+    width: 960,
+    height: 720,
+    title: rec.name,
+    autoHideMenuBar: true,
+    backgroundColor: extensionWindowBackground(),
+    parent: parent && !parent.isDestroyed() ? parent : undefined,
+    webPreferences: {
+      session: mainSession(),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: false,
+    },
+  });
+  optionsWindows.set(rec.id, win);
+  win.on('closed', () => optionsWindows.delete(rec.id));
+  try {
+    await win.loadURL(`chrome-extension://${extId}/${page}`);
+    return { ok: true };
+  } catch (err) {
+    console.warn('[ext] options page', rec.name, err && err.message);
+    if (!win.isDestroyed()) win.close();
+    return { ok: false, error: 'Nie udało się otworzyć ustawień rozszerzenia.' };
+  }
+}
 /** Guests that arrived before electron-chrome-extensions was ready. */
 const pendingGuestTabs = [];
 /** @type {ReturnType<typeof setInterval> | null} */
@@ -1433,7 +1502,7 @@ async function openAction(id, opts = {}) {
     maximizable: false,
     fullscreenable: false,
     skipTaskbar: true,
-    backgroundColor: '#1e1f24',
+    backgroundColor: extensionWindowBackground(),
     webPreferences: {
       session: mainSession(),
       sandbox: true,
@@ -1550,6 +1619,10 @@ function register(ipcMain, wrapApp, wrapAppOrGuest) {
     wrapApp((_e, id, opts) => openAction(String(id || ''), opts && typeof opts === 'object' ? opts : {})),
   );
   ipcMain.handle(
+    'shell:extensions-open-options',
+    wrapApp((_e, id) => openOptions(String(id || ''))),
+  );
+  ipcMain.handle(
     'shell:extensions-select-tab',
     wrapApp((_e, webContentsId) => {
       try {
@@ -1659,7 +1732,7 @@ function initChromeApi(opts = {}) {
       chromeExtApi.on('browser-action-popup-created', (popup) => {
         try {
           if (popup?.browserWindow && !popup.browserWindow.isDestroyed()) {
-            popup.browserWindow.setBackgroundColor('#1e1f24');
+            popup.browserWindow.setBackgroundColor(extensionWindowBackground());
             let guestId = null;
             try {
               const active = chromeExtApi.ctx?.store?.getActiveTabOfCurrentWindow?.();

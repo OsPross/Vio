@@ -945,7 +945,8 @@
       "tabAudio": "Sterowanie dźwiękiem karty działa tylko jako suwak głośności.",
       "other": "Niektóre funkcje tego rozszerzenia nie działają w Vio.",
       "takesOverAdblock": "To rozszerzenie przejmuje blokowanie reklam od wbudowanej ochrony."
-    }
+    },
+    "extOptions": "Ustawienia rozszerzenia"
   },
   "dialogs": {
     "clearData": "Wyczyść dane przeglądania",

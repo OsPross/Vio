@@ -35,6 +35,7 @@ type ExtRow = {
   limitedSupport?: boolean;
   warnings?: string[];
   canUpdate?: boolean;
+  hasOptions?: boolean;
 };
 
 const WEBSTORE = 'https://chromewebstore.google.com/';
@@ -272,6 +273,19 @@ export function ExtensionsPage() {
                       >
                         {t('internal.extDetails')}
                       </button>
+                      {ext.hasOptions ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuId(null);
+                            void window.shell?.extensionsOpenOptions?.(ext.id).then((r) => {
+                              if (r && !r.ok && r.error) setErr(r.error);
+                            });
+                          }}
+                        >
+                          {t('internal.extOptions')}
+                        </button>
+                      ) : null}
                       {ext.canUpdate ? (
                         <button
                           type="button"
