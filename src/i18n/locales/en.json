@@ -955,7 +955,8 @@
       "other": "Some features of this extension do not work in Vio.",
       "takesOverAdblock": "This extension takes over ad blocking from the built-in protection."
     },
-    "extOptions": "Extension options"
+    "extOptions": "Extension options",
+    "dlLeft": "{{time}} left"
   },
   "dialogs": {
     "clearData": "Clear browsing data",

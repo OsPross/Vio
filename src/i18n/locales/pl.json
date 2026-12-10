@@ -955,7 +955,8 @@
       "other": "Niektóre funkcje tego rozszerzenia nie działają w Vio.",
       "takesOverAdblock": "To rozszerzenie przejmuje blokowanie reklam od wbudowanej ochrony."
     },
-    "extOptions": "Ustawienia rozszerzenia"
+    "extOptions": "Ustawienia rozszerzenia",
+    "dlLeft": "zostało {{time}}"
   },
   "dialogs": {
     "clearData": "Wyczyść dane przeglądania",

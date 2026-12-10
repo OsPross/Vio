@@ -205,6 +205,16 @@ function ProgressRing({ value, size = 18 }: { value: number; size?: number }) {
   );
 }
 
+/** "14:32" today, otherwise a short date. */
+function fmtWhen(ts: number) {
+  const d = new Date(ts);
+  const now = new Date();
+  const loc = document.documentElement.lang === 'en' ? 'en-US' : 'pl-PL';
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+}
+
 function canRetry(rec: DownloadRow) {
   return rec.state === 'interrupted' || (rec.state === 'cancelled' && rec.canResume);
 }
@@ -361,6 +371,20 @@ export function DownloadsButton({ onOpenAll, open: openProp, onOpenChange }: But
   const active = rows.filter((r) => r.state === 'progressing' || r.state === 'paused');
   const recent = rows.slice(0, 5);
 
+  // A download that just finished makes the icon "drop in" once.
+  const [landed, setLanded] = useState(0);
+  const prevStates = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    let finished = false;
+    for (const r of rows) {
+      const before = prevStates.current.get(r.id);
+      if (before && before !== 'completed' && r.state === 'completed') finished = true;
+    }
+    prevStates.current = new Map(rows.map((r) => [r.id, r.state]));
+    if (!finished || motionOff) return;
+    setLanded((n) => n + 1);
+  }, [rows, motionOff]);
+
   const ringValue = useMemo(() => {
     if (!active.length) return 0;
     const total = active.reduce((s, r) => s + (r.totalBytes || 0), 0);
@@ -383,11 +407,10 @@ export function DownloadsButton({ onOpenAll, open: openProp, onOpenChange }: But
         data-dl-menu-btn
         onClick={() => setOpen(!open)}
       >
-        {active.length ? (
-          <ProgressRing value={ringValue} />
-        ) : (
-          <Download size={16} strokeWidth={1.75} />
-        )}
+        <span key={landed} className={`dl-glyph${landed ? ' dl-land' : ''}`}>
+          <Download size={active.length ? 12 : 16} strokeWidth={1.9} />
+        </span>
+        {active.length ? <ProgressRing value={ringValue} size={24} /> : null}
         {active.length > 0 && <span className="dl-badge">{active.length > 9 ? '9+' : active.length}</span>}
       </button>
       <AnimatePresence>
@@ -435,17 +458,18 @@ export function DownloadsButton({ onOpenAll, open: openProp, onOpenChange }: But
                           {r.tor ? <em className="dl-tor">Tor</em> : null}
                           {r.risky ? <em className="dl-risk">!</em> : null}
                         </div>
-                        <div className="dl-meta muted" title={r.url}>
-                          {r.state === 'progressing' || r.state === 'paused'
-                            ? `${pct}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)} · ${fmtSpeed(r.speedBps)}${fmtEta(r) ? ` · ${fmtEta(r)}` : ''}`
-                            : `${fmtBytes(r.receivedBytes)}${hint ? ` · ${hint}` : ''}`}
-                          {r.url ? <span className="dl-url"> · {sourceLabel(r.url)}</span> : null}
-                        </div>
                         {(r.state === 'progressing' || r.state === 'paused') && (
                           <div className="dl-bar">
-                            <i style={{ width: `${pct}%` }} />
+                            <i style={{ transform: `scaleX(${pct / 100})` }} />
                           </div>
                         )}
+                        <div className="dl-meta" title={r.url}>
+                          {r.state === 'progressing'
+                            ? `${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}${fmtEta(r) ? ` · ${t('internal.dlLeft', { time: fmtEta(r) })}` : ''}`
+                            : r.state === 'completed' && !r.fileMissing
+                              ? `${fmtBytes(r.totalBytes || r.receivedBytes)} · ${fmtWhen(r.endedAt || r.startedAt)}`
+                              : `${fmtBytes(r.receivedBytes)}${hint ? ` · ${hint}` : ''}`}
+                        </div>
                       </div>
                       <RowActions rec={r} compact />
                     </li>
