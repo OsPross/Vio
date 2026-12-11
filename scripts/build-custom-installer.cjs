@@ -64,6 +64,7 @@ function compile({ out, payload, totalBytes = 0 }) {
         res(path.join(appDir, 'Main.xaml'), 'Main.xaml'),
         res(path.join(root, 'build', 'vio-512.png'), 'orb.png'),
         res(path.join(root, 'build', 'icon.ico'), 'icon.ico'),
+        res(path.join(root, 'CHANGELOG.md'), 'changelog.md'),
         ...(payload ? [res(payload, 'payload.exe')] : []),
         path.join(appDir, 'VioSetup.cs'),
         path.join(appDir, 'Strings.cs'),

@@ -23,6 +23,16 @@ namespace VioSetup
 {
     public static class Program
     {
+        // NSIS convention: "/D=path" comes last, unquoted, and may contain spaces.
+        static string TargetFromCommandLine()
+        {
+            var line = Environment.CommandLine;
+            int at = line.IndexOf(" /D=", StringComparison.OrdinalIgnoreCase);
+            if (at < 0) return null;
+            var path = line.Substring(at + 4).Trim().Trim('"');
+            return path.Length == 0 ? null : path;
+        }
+
         [STAThread]
         public static int Main(string[] args)
         {
@@ -36,6 +46,9 @@ namespace VioSetup
             }
             // The build without the embedded installer is the uninstaller.
             if (Assembly.GetExecutingAssembly().GetManifestResourceInfo("payload.exe") == null) uninstall = true;
+            else if (!uninstall) dir = TargetFromCommandLine();
+            // "/S": install without any window. Vio is never started afterwards.
+            if (silent && !uninstall) return SetupWindow.RunSilent(dir);
             // Never keep a handle on the folder that is about to be removed.
             Environment.CurrentDirectory = System.IO.Path.GetTempPath();
 
@@ -48,6 +61,47 @@ namespace VioSetup
 
     public class SetupWindow : Window
     {
+        // Unpacks the embedded NSIS installer into a file, reporting 0..1.
+        static void ExtractPayload(string path, Action<double> progress)
+        {
+            using (var src = Res("payload.exe"))
+            using (var dst = File.Create(path))
+            {
+                var buf = new byte[1 << 20];
+                long total = src.Length, done = 0;
+                int n;
+                while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                {
+                    dst.Write(buf, 0, n);
+                    done += n;
+                    if (progress != null) progress((double)done / total);
+                }
+            }
+        }
+
+        public static int RunSilent(string dir)
+        {
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vio-setup-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+                var payload = System.IO.Path.Combine(tempDir, "Vio-Setup.exe");
+                ExtractPayload(payload, null);
+                // No "--force-run": NSIS does not start the app after a silent install.
+                var args = dir == null ? "/S" : "/S /D=" + dir;
+                using (var proc = Process.Start(new ProcessStartInfo(payload, args) { UseShellExecute = false }))
+                {
+                    proc.WaitForExit();
+                    return proc.ExitCode;
+                }
+            }
+            catch { return 1; }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+
         readonly Grid root;
         readonly bool motion;
         readonly Random rng = new Random();
@@ -68,7 +122,7 @@ namespace VioSetup
 
         readonly bool light = LightTheme();
 
-        public SetupWindow(bool uninstall, string uninstallDir)
+        public SetupWindow(bool uninstall, string targetDir)
         {
             uninstallOnly = uninstall;
             Title = L.S(uninstall ? "uninstall.window" : "window");
@@ -87,13 +141,11 @@ namespace VioSetup
             if (light) ApplyLightTheme();
             ApplyTexts();
 
-            // Test hook: VIO_SETUP_DIR installs into another folder.
-            var testDir = Environment.GetEnvironmentVariable("VIO_SETUP_DIR");
-            var existing = string.IsNullOrEmpty(testDir) ? ExistingInstallDir() : null;
-            isUpdate = existing != null;
-            installDir = !string.IsNullOrEmpty(testDir) ? testDir : existing ?? System.IO.Path.Combine(
+            // targetDir: "/D=" for the installer, "/dir=" for the uninstaller.
+            var existing = ExistingInstallDir();
+            installDir = !string.IsNullOrEmpty(targetDir) ? targetDir : existing ?? System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Vio");
-            if (uninstall && !string.IsNullOrEmpty(uninstallDir)) installDir = uninstallDir;
+            isUpdate = existing != null && SameDir(existing, installDir);
 
             var orb = new BitmapImage();
             using (var s = Res("orb.png"))
@@ -192,7 +244,13 @@ namespace VioSetup
             El<Button>("XBtn").Click += delegate { if (!installing) Close(); };
             El<Button>("CloseBtn").Click += delegate { Close(); };
             El<Button>("ErrorCloseBtn").Click += delegate { Close(); };
-            El<Button>("InstallBtn").Click += delegate { repair = false; BeginInstall(); };
+            El<Button>("InstallBtn").Click += delegate
+            {
+                repair = false;
+                if (isUpdate && !VioRunning() && ShowNews()) return;
+                BeginInstall();
+            };
+            El<Button>("NextBtn").Click += delegate { BeginInstall(); };
             El<Button>("RepairBtn").Click += delegate { repair = true; BeginInstall(); };
             El<Button>("UninstallBtn").Click += delegate { ShowPage(El<Grid>("PageUninstall")); };
             El<Button>("CancelBtn").Click += delegate
@@ -374,10 +432,57 @@ namespace VioSetup
             return "?";
         }
 
+        // Points for this version from CHANGELOG.md (at most four), in the Windows language.
+        static List<string> NewsItems()
+        {
+            var items = new List<string>();
+            var stream = Res("changelog.md");
+            if (stream == null) return items;
+            using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8))
+            {
+                bool inVersion = false, inLanguage = false;
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    line = line.Trim();
+                    if (line.StartsWith("## ")) inVersion = line.Substring(3).Trim() == Config.Version;
+                    else if (line.StartsWith("### ")) inLanguage = line.Substring(4).Trim() == (L.Pl ? "PL" : "EN");
+                    else if (inVersion && inLanguage && line.StartsWith("- ") && items.Count < 4) items.Add(line.Substring(2));
+                }
+            }
+            return items;
+        }
+
+        // False when there is nothing to show, so the update starts right away.
+        bool ShowNews()
+        {
+            var items = NewsItems();
+            if (items.Count == 0) return false;
+            El<TextBlock>("NewsTitle").Text = L.F("news.title", Config.Version);
+            El<Button>("NextBtn").Content = L.S("news.next");
+            var list = El<Panel>("NewsList");
+            list.Children.Clear();
+            foreach (var item in items)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+                var dot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(0, 7, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+                dot.SetResourceReference(Shape.FillProperty, "AccentBrush");
+                DockPanel.SetDock(dot, Dock.Left);
+                var text = new TextBlock { Text = item, FontSize = 13.5, TextWrapping = TextWrapping.Wrap };
+                text.SetResourceReference(TextBlock.ForegroundProperty, "SoftBrush");
+                row.Children.Add(dot);
+                row.Children.Add(text);
+                list.Children.Add(row);
+            }
+            ShowPage(El<Grid>("PageNews"));
+            return true;
+        }
+
         // ── uninstall ────────────────────────────────────────────
 
         void BeginUninstall(bool keepData)
         {
+            if (installing) return;
             // Deleting the profile is only safe when no Vio at all is using it.
             if (VioRunning(!keepData))
             {
@@ -720,6 +825,11 @@ namespace VioSetup
 
         // ── install ──────────────────────────────────────────────
 
+        static bool SameDir(string a, string b)
+        {
+            return string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+
         static string ExistingInstallDir()
         {
             try
@@ -782,9 +892,11 @@ namespace VioSetup
 
         void BeginInstall()
         {
+            if (installing) return;
             var note = El<FrameworkElement>("RunningNote");
             if (VioRunning())
             {
+                ShowPage(El<Grid>("PageWelcome"));
                 note.Visibility = Visibility.Visible;
                 Shake(note);
                 return;
@@ -851,19 +963,7 @@ namespace VioSetup
                 string payload = System.IO.Path.Combine(tempDir, "Vio-Setup.exe");
 
                 // 1. Unpack the embedded installer (0–8%).
-                using (var src = Res("payload.exe"))
-                using (var dst = File.Create(payload))
-                {
-                    var buf = new byte[1 << 20];
-                    long total = src.Length, done = 0;
-                    int n;
-                    while ((n = src.Read(buf, 0, buf.Length)) > 0)
-                    {
-                        dst.Write(buf, 0, n);
-                        done += n;
-                        SetTarget(8.0 * done / total);
-                    }
-                }
+                ExtractPayload(payload, part => SetTarget(8 * part));
 
                 // 2. Run it silently; progress = bytes written into the install folder (8–98%).
                 var started = DateTime.UtcNow.AddSeconds(-2);

@@ -50,6 +50,8 @@ namespace VioSetup
             { "done.repaired.text", new[] {
                 "Pliki programu są wgrane od nowa. Twoje dane zostały na miejscu.",
                 "The program files are fresh again. Your data is where you left it." } },
+            { "news.title", new[] { "Co nowego w {0}", "What's new in {0}" } },
+            { "news.next", new[] { "Dalej", "Next" } },
             { "progress.install", new[] { "Instaluję Vio", "Installing Vio" } },
             { "progress.update", new[] { "Aktualizuję Vio", "Updating Vio" } },
             { "progress.prepare", new[] { "Przygotowuję pliki", "Preparing files" } },
