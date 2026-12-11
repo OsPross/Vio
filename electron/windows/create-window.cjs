@@ -39,7 +39,12 @@ function createCreateWindow(deps) {
     const bootMode = optsExtra.boot === 'private' || optsExtra.boot === 'tor' ? optsExtra.boot : 'normal';
     let privatePartition = null;
     if (bootMode === 'private') {
-      privatePartition = windowMode.createPrivatePartition();
+      // A torn-off private tab keeps its partition (validated by the caller: it must be the
+      // ephemeral private partition of the source window). Otherwise a fresh one.
+      privatePartition =
+        typeof optsExtra.partition === 'string' && windowMode.isPrivatePartition(optsExtra.partition)
+          ? optsExtra.partition
+          : windowMode.createPrivatePartition();
     }
     const restoreTabs = Array.isArray(optsExtra.restoreTabs)
       ? optsExtra.restoreTabs
@@ -82,6 +87,13 @@ function createCreateWindow(deps) {
       opts.x = win.x;
       opts.y = win.y;
     }
+    const at = optsExtra.bounds;
+    if (secondary && at && [at.x, at.y, at.width, at.height].every((n) => Number.isFinite(n))) {
+      opts.x = Math.round(at.x);
+      opts.y = Math.round(at.y);
+      opts.width = Math.max(720, Math.round(at.width));
+      opts.height = Math.max(480, Math.round(at.height));
+    }
     const bw = new BrowserWindow(opts);
     try {
       require('../window-events.cjs').patchWindow(bw);
@@ -108,7 +120,8 @@ function createCreateWindow(deps) {
       try {
         const privSes = session.fromPartition(privatePartition);
         windowMode.ensurePrivateSession(privSes);
-        void extensions.attachToPrivateSession(privSes);
+        // Session already wired when the partition comes from a torn-off tab.
+        if (privatePartition !== optsExtra.partition) void extensions.attachToPrivateSession(privSes);
       } catch (err) {
         console.warn('[window] private session', err);
       }
@@ -120,7 +133,14 @@ function createCreateWindow(deps) {
       } catch {
         /* */
       }
-      if (privatePartition) {
+      // A private partition can be shared by windows after a tab tear-off: wipe it only
+      // when the last window using it closes.
+      const stillUsed =
+        privatePartition &&
+        [...appWindows].some(
+          (w) => !w.isDestroyed() && windowMode.getWindowMeta(w).partition === privatePartition,
+        );
+      if (privatePartition && !stillUsed) {
         void windowMode.wipePrivatePartition(privatePartition);
       }
       if (getMainWindow() === bw) {

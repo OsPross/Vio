@@ -289,6 +289,12 @@ contextBridge.exposeInMainWorld('shell', {
   printPage: (webContentsId, opts) => ipcRenderer.invoke('shell:print', webContentsId, opts || {}),
   /** Small JPEG of a guest tab (hover preview / Ctrl+Tab); kept only in renderer memory. */
   tabCapture: (webContentsId) => ipcRenderer.invoke('shell:tab-capture', webContentsId),
+  tabDetach: (payload) => ipcRenderer.invoke('shell:tab-detach', payload),
+  onTabReceive: (cb) => {
+    const handler = (_e, payload) => cb(payload || {});
+    ipcRenderer.on('shell:tab-receive', handler);
+    return () => ipcRenderer.removeListener('shell:tab-receive', handler);
+  },
   certificateRespond: (webContentsId, proceed, rememberHost) =>
     ipcRenderer.invoke('shell:certificate-respond', webContentsId, proceed, rememberHost),
   onCertificateError: (cb) => {

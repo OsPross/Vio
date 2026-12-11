@@ -8,7 +8,9 @@ import {
   closestCenter,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragMoveEvent,
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useT } from '../../i18n';
@@ -20,6 +22,8 @@ import { pruneTabGroups } from '../../store/tabGroupsSlice';
 import { TabHoverCard, useTabHoverCard } from './TabHoverCard';
 import { TabItem } from './TabItem';
 import { TabSwitcher } from './TabSwitcher';
+import { TabDragGhost } from './TabDragGhost';
+import { canTearOff, tearOffTab, useTabReceive } from '../../lib/tabTearOff';
 import { TabGroupChip, TabGroupEditor, type GroupEditorState } from './TabGroupChip';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
@@ -95,7 +99,43 @@ export function TabStrip({
   const [groupEditor, setGroupEditor] = useState<GroupEditorState>(null);
   const [menuView, setMenuView] = useState<'main' | 'groups'>('main');
   const hoverCard = useTabHoverCard(Boolean(tabMenu || newTabMenu || groupEditor || dragPhase !== 'idle'));
-  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const pointerStart = useRef<{ x: number; y: number; sx: number; sy: number } | null>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  // Tear-off: the dragged tab left the strip (>40 px vertically or out of the window).
+  const [detachId, setDetachId] = useState<string | null>(null);
+  const detachRef = useRef(false);
+  useTabReceive();
+  // No drop target while tearing off, so the neighbours close the gap.
+  const collision: CollisionDetection = (args) => (detachRef.current ? [] : closestCenter(args));
+
+  const pointerAt = (delta: { x: number; y: number }) => {
+    const s = pointerStart.current;
+    return s ? { x: s.x + delta.x, y: s.y + delta.y, sx: s.sx + delta.x, sy: s.sy + delta.y } : null;
+  };
+  const overBookmarksBar = (x: number, y: number) =>
+    Boolean(document.elementFromPoint(x, y)?.closest('.bookmarks-bar'));
+
+  const onDragMove = (ev: DragMoveEvent) => {
+    const p = pointerAt(ev.delta);
+    const rect = stripRef.current?.getBoundingClientRect();
+    if (!p || !rect) return;
+    const outOfWindow = p.x < 0 || p.y < 0 || p.x > window.innerWidth || p.y > window.innerHeight;
+    const away = p.y < rect.top - 40 || p.y > rect.bottom + 40;
+    const next =
+      (outOfWindow || away) && !overBookmarksBar(p.x, p.y) && canTearOff(String(ev.active.id));
+    if (next !== detachRef.current) {
+      detachRef.current = next;
+      setDetachId(next ? String(ev.active.id) : null);
+    }
+    if (ghostRef.current) ghostRef.current.style.transform = `translate(${p.x + 12}px, ${p.y + 12}px)`;
+  };
+
+  const endDetach = () => {
+    detachRef.current = false;
+    setDetachId(null);
+    document.documentElement.classList.remove('tab-dragging');
+  };
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -127,14 +167,19 @@ export function TabStrip({
 
   const onDragEnd = (ev: DragEndEvent) => {
     setDragPhase('dropped');
+    const tearing = detachRef.current;
+    endDetach();
     // Released over the bookmarks bar: keep the old "drag a tab to bookmark it" gesture.
     const start = pointerStart.current;
-    if (start) {
-      const x = start.x + ev.delta.x;
-      const y = start.y + ev.delta.y;
+    const p = pointerAt(ev.delta);
+    if (start && p) {
+      const { x, y } = p;
       const hit = document.elementFromPoint(x, y);
       const tab = tabs.find((t) => t.id === String(ev.active.id));
-      if (hit?.closest('.bookmarks-bar') && tab && /^https?:\/\//i.test(tab.url) && !isTorTab(tab)) {
+      if (tearing && tab && !hit?.closest('.bookmarks-bar')) {
+        // Leaves this window (and its group); main picks the target window.
+        void tearOffTab(tab.id, p.sx, p.sy);
+      } else if (hit?.closest('.bookmarks-bar') && tab && /^https?:\/\//i.test(tab.url) && !isTorTab(tab)) {
         useStore.getState().addBookmark({
           title: tab.title || tab.url,
           url: tab.url,
@@ -175,6 +220,7 @@ export function TabStrip({
           motionOff={Boolean(motionOff)}
           layoutOn={dragPhase === 'idle'}
           snapX={dragPhase === 'dropped'}
+          detaching={detachId === t.id}
           tabMotion={tabMotion}
           groupColor={g?.color}
           onActivate={setActive}
@@ -192,6 +238,7 @@ export function TabStrip({
     <>
       <div
         className="tabs"
+        ref={stripRef}
         onDragOver={(e) => {
           if (
             e.dataTransfer.types.includes('text/uri-list') ||
@@ -229,14 +276,18 @@ export function TabStrip({
       >
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={collision}
+          onDragMove={onDragMove}
           onDragStart={(ev) => {
             const e = ev.activatorEvent as PointerEvent;
-            pointerStart.current = { x: e.clientX, y: e.clientY };
+            pointerStart.current = { x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY };
+            // Pages would swallow pointer moves; let the drag see them everywhere.
+            document.documentElement.classList.add('tab-dragging');
             setDragPhase('dragging');
           }}
           onDragEnd={onDragEnd}
           onDragCancel={() => {
+            endDetach();
             pointerStart.current = null;
             setDragPhase('dropped');
             requestAnimationFrame(() => setDragPhase('idle'));
@@ -251,6 +302,7 @@ export function TabStrip({
           </SortableContext>
         </DndContext>
         <TabHoverCard hover={hoverCard.hover} motionOff={Boolean(motionOff)} />
+        <TabDragGhost tabId={detachId} ghostRef={ghostRef} />
         <button
           type="button"
           className="tab-add"

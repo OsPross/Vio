@@ -1,6 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { setWindowBoot } from '../lib/windowBoot';
+import { tabFromDetached } from '../lib/tabTearOff';
 import { HOME_URL, searchUrl, useStore } from '../store';
 
 export type PermAsk = {
@@ -290,7 +291,11 @@ export function useIpcEvents({
 
   useEffect(() => {
     let applied = false;
-    const apply = (payload: { mode?: string; partition?: string | null }) => {
+    const apply = (payload: {
+      mode?: string;
+      partition?: string | null;
+      restoreTabs?: { url: string; title?: string; favicon?: string; navHistory?: unknown }[] | null;
+    }) => {
       const m = payload.mode === 'private' || payload.mode === 'tor' ? payload.mode : 'normal';
       setWindowMode(m);
       setWindowPartition(typeof payload.partition === 'string' ? payload.partition : null);
@@ -300,12 +305,23 @@ export function useIpcEvents({
       // Ephemeral windows: discard restored/normal tabs
       useStore.setState({ tabs: [], activeId: '', closedTabs: [] });
       setSessionReady(true);
+      // A torn-off tab arrives as restoreTabs (private: same partition as its old window).
+      const handed = (Array.isArray(payload.restoreTabs) ? payload.restoreTabs : []).filter(
+        (t) => t && typeof t.url === 'string' && t.url,
+      );
       if (m === 'private') {
         document.title = 'Prywatne — Vio';
-        useStore.getState().newPrivateTab(HOME_URL);
+        if (handed.length) {
+          // Back/forward history is restored by main when the webview attaches.
+          const list = handed.map((t) => tabFromDetached({ url: t.url, title: t.title, favicon: t.favicon }));
+          useStore.setState({ tabs: list, activeId: list[0].id });
+          useStore.getState().setActive(list[0].id);
+        } else {
+          useStore.getState().newPrivateTab(HOME_URL);
+        }
       } else if (m === 'tor') {
         document.title = 'Tor — Vio';
-        void openTorTab();
+        void openTorTab(handed[0]?.url);
       }
     };
     void window.shell?.getWindowBoot?.().then((r) => {

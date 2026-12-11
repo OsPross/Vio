@@ -25,6 +25,8 @@ function setWindowMeta(bw, meta) {
   windowMeta.set(bw, {
     mode: meta.mode || 'normal',
     partition: meta.partition || null,
+    // Tabs handed to a new window (Ctrl+Shift+T window restore, tab tear-off).
+    restoreTabs: Array.isArray(meta.restoreTabs) ? meta.restoreTabs : null,
   });
 }
 

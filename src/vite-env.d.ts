@@ -24,6 +24,15 @@ type PwPublicEntry = {
   updatedAt: number;
 };
 
+/** Tab handed between windows (tear-off). */
+type DetachedTab = {
+  url: string;
+  title?: string;
+  favicon?: string;
+  pinned?: boolean;
+  navHistory?: { urlChain: string[]; index: number } | null;
+};
+
 declare global {
   interface Window {
     shell?: {
@@ -962,6 +971,14 @@ declare global {
       }>;
       /** Small JPEG data URL of a guest tab of this window, or null. */
       tabCapture?: (webContentsId: number) => Promise<string | null>;
+      /** Tear a tab off: main moves it to a same-type window under the cursor or opens a new one. */
+      tabDetach?: (payload: {
+        tab: DetachedTab & { mode?: 'normal' | 'tor' | 'private' };
+        screenX: number;
+        screenY: number;
+      }) => Promise<{ ok: boolean; moved?: boolean }>;
+      /** A tab dropped onto this window from another one (x/y relative to the content). */
+      onTabReceive?: (cb: (payload: { tab?: DetachedTab; x?: number; y?: number }) => void) => () => void;
       printPage: (
         webContentsId: number,
         opts?: { silent?: boolean },

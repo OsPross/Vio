@@ -21,6 +21,8 @@ export type TabItemProps = {
   layoutOn: boolean;
   /** Right after a drop: jump transforms to 0 (the reorder already moved the tab). */
   snapX: boolean;
+  /** Being torn off the strip: shown faded, a ghost follows the cursor. */
+  detaching?: boolean;
   tabMotion: TabMotion;
   groupColor?: TabGroupColor;
   onActivate: (id: string) => void;
@@ -37,6 +39,7 @@ export function TabItem({
   motionOff,
   layoutOn,
   snapX,
+  detaching,
   tabMotion,
   groupColor,
   onActivate,
@@ -69,7 +72,8 @@ export function TabItem({
       {...attributes}
       {...listeners}
       aria-label={label}
-      className={`tab ${active ? 'active' : ''} ${t.mode === 'tor' ? 'tor-tab' : ''} ${t.mode === 'private' ? 'private-tab' : ''} ${t.pinned ? 'pinned' : ''} ${t.muted ? 'muted-tab' : ''} ${t.discarded && !active ? 'is-discarded' : ''} ${groupColor ? 'in-group' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      data-tab-id={t.id}
+      className={`tab ${active ? 'active' : ''} ${t.mode === 'tor' ? 'tor-tab' : ''} ${t.mode === 'private' ? 'private-tab' : ''} ${t.pinned ? 'pinned' : ''} ${t.muted ? 'muted-tab' : ''} ${t.discarded && !active ? 'is-discarded' : ''} ${groupColor ? 'in-group' : ''} ${isDragging ? 'is-dragging' : ''} ${detaching ? 'is-detaching' : ''}`}
       onClick={() => onActivate(t.id)}
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') onHoverEnter(t.id, e.currentTarget);

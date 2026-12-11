@@ -146,6 +146,8 @@ export const IpcChannels = {
   POPUP_OPEN_ALLOWED: 'shell:popup-open-allowed',
   PRINT: 'shell:print',
   TAB_CAPTURE: 'shell:tab-capture',
+  TAB_DETACH: 'shell:tab-detach',
+  TAB_RECEIVE: 'shell:tab-receive',
   PRINT_TO_PDF: 'shell:print-to-pdf',
   PRIVACY_BLOCKED: 'shell:privacy-blocked',
   PRIVACY_CONFIG: 'shell:privacy-config',

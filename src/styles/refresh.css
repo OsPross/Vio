@@ -1049,3 +1049,50 @@
 .onb-btn-primary:hover {
   background: color-mix(in srgb, var(--accent) 88%, var(--fg));
 }
+
+/* Tab tear-off */
+#root .tabs .tab.is-detaching {
+  opacity: 0.4;
+  box-shadow: none;
+}
+.tab-drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9900;
+  width: 180px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  color: var(--fg);
+  will-change: transform;
+}
+.tab-drag-ghost-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  border-bottom: 1px solid var(--menu-border);
+}
+.tab-drag-ghost-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  font-size: var(--text-xs);
+  color: var(--fg-2);
+}
+.tab-drag-ghost-meta span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.tab-dragging webview,
+html.tab-dragging iframe {
+  pointer-events: none;
+}

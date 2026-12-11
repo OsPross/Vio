@@ -164,6 +164,111 @@ function register(deps) {
   );
 
   // Tab thumbnails: only guests hosted by the asking window, downscaled, never written to disk.
+  /** Tab torn off the strip: clean the payload (never trust the renderer blindly). */
+  function cleanDetachedTab(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+    if (!url || url.length > 8192) return null;
+    const out = {
+      url,
+      title: typeof raw.title === 'string' ? raw.title.slice(0, 500) : url,
+      favicon:
+        typeof raw.favicon === 'string' && raw.favicon.length < 200000 ? raw.favicon : undefined,
+      pinned: false,
+    };
+    const nh = raw.navHistory;
+    if (nh && typeof nh === 'object' && Array.isArray(nh.urlChain)) {
+      const urlChain = nh.urlChain
+        .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u) && !/\.onion\b/i.test(u))
+        .slice(0, 50);
+      if (urlChain.length > 1) {
+        out.navHistory = {
+          urlChain,
+          index: Math.min(urlChain.length - 1, Math.max(0, Number(nh.index) || 0)),
+        };
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Back/forward entries can only be restored on a guest that has not loaded anything yet,
+   * so arm a one-shot hook for the next webview attached to the target window.
+   */
+  function armNavRestore(win, tab) {
+    const nav = tab.navHistory;
+    if (!win || win.isDestroyed() || !nav) return;
+    const wc = win.webContents;
+    let timer = null;
+    const onAttach = (_e, guest) => {
+      wc.removeListener('did-attach-webview', onAttach);
+      if (timer) clearTimeout(timer);
+      try {
+        if (/^tor-/i.test(String((guest.session && guest.session.partitionName) || ''))) return;
+        // The webview loads the current page itself right after this, so restore only the
+        // entries before it (the current page then lands on top; forward entries are dropped).
+        const back = nav.urlChain.slice(0, nav.index);
+        if (!back.length) return;
+        void guest.navigationHistory
+          .restore({ index: back.length - 1, entries: back.map((url) => ({ url, title: '' })) })
+          .catch(() => {});
+      } catch {
+        /* history is best effort */
+      }
+    };
+    wc.on('did-attach-webview', onAttach);
+    timer = setTimeout(() => wc.removeListener('did-attach-webview', onAttach), 15000);
+  }
+
+  /** Move a torn-off tab to a same-type window under the cursor, or open it in a new one. */
+  ipcMain.handle(
+    C.TAB_DETACH,
+    wrapApp((event, payload) => {
+      const src = BrowserWindow.fromWebContents(event.sender);
+      if (!src || src.isDestroyed() || !payload || typeof payload !== 'object') return { ok: false };
+      const tab = cleanDetachedTab(payload.tab);
+      if (!tab) return { ok: false };
+      const srcMeta = windowMode.getWindowMeta(src);
+      // Window type follows the tab: Tor tab -> Tor window, private window -> private (same partition).
+      const mode = payload.tab && payload.tab.mode;
+      const kind = mode === 'tor' ? 'tor' : srcMeta.mode === 'private' ? 'private' : 'normal';
+      if (mode === 'private' && kind !== 'private') return { ok: false };
+      if (kind === 'tor') delete tab.navHistory;
+      const x = Number(payload.screenX);
+      const y = Number(payload.screenY);
+      const hasPoint = Number.isFinite(x) && Number.isFinite(y);
+
+      // Dropped on another Vio window of the same type (and partition): hand the tab over.
+      if (hasPoint && kind !== 'tor') {
+        const target = BrowserWindow.getAllWindows().find((w) => {
+          if (w === src || w.isDestroyed() || !w.isVisible() || w.isMinimized()) return false;
+          const b = w.getBounds();
+          if (x < b.x || x > b.x + b.width || y < b.y || y > b.y + b.height) return false;
+          const m = windowMode.getWindowMeta(w);
+          return m.mode === kind && (kind !== 'private' || m.partition === srcMeta.partition);
+        });
+        if (target) {
+          const b = target.getContentBounds();
+          armNavRestore(target, tab);
+          target.webContents.send(C.TAB_RECEIVE, { tab, x: x - b.x, y: y - b.y });
+          target.focus();
+          return { ok: true, moved: true };
+        }
+      }
+
+      const sb = src.getBounds();
+      const win = createWindow({
+        secondary: true,
+        boot: kind === 'normal' ? undefined : kind,
+        partition: kind === 'private' ? srcMeta.partition : undefined,
+        restoreTabs: [tab],
+        bounds: hasPoint ? { x: x - 120, y: y - 16, width: sb.width, height: sb.height } : undefined,
+      });
+      armNavRestore(win, tab);
+      return { ok: true, moved: false };
+    }),
+  );
+
   ipcMain.handle(
     C.TAB_CAPTURE,
     wrapApp(async (event, webContentsId) => {
