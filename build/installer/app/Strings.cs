@@ -114,7 +114,7 @@ namespace VioSetup
                 "Pobrany plik nie przeszedł sprawdzenia, więc go nie zainstalowałem.",
                 "The downloaded file failed its check, so it was not installed." } },
             { "error.uninstall", new[] { "Nie udało się odinstalować Vio.", "Vio could not be uninstalled." } },
-, new[] { "Coś poszło nie tak", "Something went wrong" } },
+            { "error.title", new[] { "Coś poszło nie tak", "Something went wrong" } },
             { "error.retry", new[] { "Spróbuj ponownie", "Try again" } },
             { "error.hint", new[] {
                 "Spróbuj jeszcze raz. Jeśli to się powtarza, uruchom ponownie komputer.",
