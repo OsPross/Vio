@@ -8,6 +8,7 @@ import { FindBar } from '../../components/FindBar';
 import { Switch } from '../../components/ui/Switch';
 import type { CertWarn, ExtInstallAsk, HttpsWarn, PermAsk } from '../../hooks/useIpcEvents';
 import { useT } from '../../i18n';
+import { AnimatePresence } from 'motion/react';
 import { PermissionPrompt } from './PermissionPrompt';
 import type { SaveOffer } from '../tabs';
 import { AboutDialog, ClearDataDialog, QrShareDialog } from './lazy';
@@ -69,6 +70,7 @@ export function ChromeOverlays({
   const certHost = certWarn?.host || t('chrome.thisDomain');
   return (
     <>
+      <AnimatePresence>
       {findOpen && (
         <FindBar
           query={findQuery}
@@ -82,6 +84,7 @@ export function ChromeOverlays({
           onNext={(backward) => runFind(findQuery, backward)}
         />
       )}
+      </AnimatePresence>
       {certWarn && (
         <div className="cert-warn-overlay" role="alertdialog">
           <div className="cert-warn-card">

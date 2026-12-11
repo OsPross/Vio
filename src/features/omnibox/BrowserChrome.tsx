@@ -43,6 +43,7 @@ import { useAppMenuActions } from '../../hooks/useAppMenuActions';
 import { useT } from '../../i18n';
 import { formatOmniboxIdleDisplay } from '../../lib/url-display';
 import { LoadingLine } from './LoadingLine';
+import { ZoomIndicator } from './ZoomIndicator';
 import { SiteSecurityIcon } from './SiteSecurityIcon';
 import type { WebviewEl } from '../tabs';
 import { fitMenu } from '../../lib/fitMenu';
@@ -291,18 +292,9 @@ export function BrowserChrome({
             tabs={tabs}
           />
           <div className="omnibox-actions">
-            {((zoomFlash != null && zoomFlash !== 100) ||
-              (zoomPercent !== 100 && !isHome && !isTorHome && !isInternalAbout)) &&
-            !isHome &&
-            !isTorHome &&
-            !isInternalAbout ? (
-              <span
-                className={`omnibox-zoom-badge ${zoomFlash != null ? 'flash' : ''}`}
-                aria-live="polite"
-              >
-                {zoomFlash != null ? zoomFlash : zoomPercent}%
-              </span>
-            ) : null}
+            {!isHome && !isTorHome && !isInternalAbout && (
+              <ZoomIndicator percent={zoomPercent} flash={zoomFlash} onReset={() => applyZoom(1)} />
+            )}
             {popupBlocked && !isHome && !isTorHome && !isInternalAbout ? (
               <button
                 type="button"

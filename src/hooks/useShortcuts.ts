@@ -255,7 +255,11 @@ export function useShortcuts({
           }
           case 'findInPage':
             setFindOpen(true);
-            window.setTimeout(() => document.getElementById('find-in-page-input')?.focus(), 0);
+            window.setTimeout(() => {
+              const input = document.getElementById('find-in-page-input') as HTMLInputElement | null;
+              input?.focus();
+              input?.select();
+            }, 0);
             return true;
           case 'print':
             printActivePage();

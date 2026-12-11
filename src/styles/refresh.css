@@ -1584,3 +1584,98 @@ html.tab-dragging iframe {
 .vio-toast-action:hover {
   background: var(--menu-hover);
 }
+
+/* ── Find on page: floating, right edge under the address bar ── */
+#root .find-bar {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  z-index: 40;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: calc(var(--menu-radius) + 2px);
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  -webkit-backdrop-filter: var(--menu-blur);
+}
+#root .find-bar input {
+  flex: none;
+  width: 200px;
+  border-color: transparent;
+  border-radius: var(--menu-row-radius);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  font-size: var(--text-sm);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+#root .find-bar input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+#root .find-bar input.is-empty {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+#root .find-bar-count {
+  min-width: 4.5rem;
+  color: var(--fg-3);
+  font-size: var(--text-xs);
+}
+
+/* ── Zoom: magnifier in the address bar + small pill ── */
+#root .zoom-anchor {
+  display: inline-flex;
+}
+#root .zoom-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--menu-row-radius);
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+#root .zoom-btn:hover {
+  background: var(--menu-hover);
+  color: var(--fg);
+}
+.zoom-pill {
+  position: fixed;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 8px 5px 14px;
+  border-radius: 999px;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  -webkit-backdrop-filter: var(--menu-blur);
+  color: var(--fg);
+  font-size: var(--text-sm);
+}
+.zoom-pill-value {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-pill button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zoom-pill button:hover:not(:disabled) {
+  background: var(--menu-hover);
+}
+.zoom-pill button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

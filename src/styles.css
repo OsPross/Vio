@@ -4688,28 +4688,6 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
   vertical-align: middle;
   color: #c9a227;
 }
-.omnibox-zoom-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-dim);
-  padding: 2px 7px;
-  border-radius: 6px;
-  margin-right: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.omnibox-zoom-badge.flash {
-  animation: omnibox-zoom-fade 2.2s ease forwards;
-}
-@keyframes omnibox-zoom-fade {
-  0%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
 .page-error-overlay {
   position: absolute;

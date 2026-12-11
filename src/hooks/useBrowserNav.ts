@@ -95,6 +95,7 @@ export function useBrowserNav({
   const [zoomPercent, setZoomPercent] = useState(100);
   const [zoomFlash, setZoomFlash] = useState<number | null>(null);
   const zoomFlashTimer = useRef<number | null>(null);
+  const findViewRef = useRef<WebviewEl | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findActive, setFindActive] = useState(0);
@@ -380,12 +381,19 @@ export function useBrowserNav({
     setFindQuery('');
     setFindActive(0);
     setFindTotal(0);
+    // Stop on the page that was searched: after a tab switch the visible one is another.
     try {
-      currentView()?.stopFindInPage?.('clearSelection');
+      findViewRef.current?.stopFindInPage?.('clearSelection');
     } catch {
       /* */
     }
+    findViewRef.current = null;
   }, []);
+
+  // The find bar belongs to one tab.
+  useEffect(() => {
+    closeFind();
+  }, [activeId, closeFind]);
 
   const runFind = useCallback((q: string, backward?: boolean) => {
     const text = q.trim();
@@ -400,9 +408,12 @@ export function useBrowserNav({
       return;
     }
     try {
-      currentView()?.findInPage?.(text, {
+      const view = currentView();
+      findViewRef.current = view;
+      view?.findInPage?.(text, {
         forward: !backward,
-        findNext: backward !== undefined,
+        // Electron: true starts a new search (typing), false steps through the matches.
+        findNext: backward === undefined,
       });
     } catch {
       /* */
