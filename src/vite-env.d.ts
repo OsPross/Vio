@@ -492,7 +492,11 @@ declare global {
       onPasswordsLocked: (cb: () => void) => () => void;
       onMetrics: (cb: (payload: Record<string, unknown>) => void) => () => void;
       onPageMenu: (cb: (menu: PageMenu) => void) => () => void;
-      pageMenuRun: (token: number, path: number[]) => Promise<{ ok: boolean }>;
+      pageMenuRun: (
+        token: number,
+        path: number[],
+        offset?: { x: number; y: number },
+      ) => Promise<{ ok: boolean }>;
       siteInfo: (webContentsId: number) => Promise<{
         origin: string;
         blocked: number;

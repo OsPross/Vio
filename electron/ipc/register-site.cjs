@@ -28,7 +28,9 @@ function register(deps) {
 
   ipcMain.handle(
     C.PAGE_MENU_RUN,
-    wrapApp((event, token, path) => contextMenu.runPageMenuItem(event.sender, token, path)),
+    wrapApp((event, token, path, offset) =>
+      contextMenu.runPageMenuItem(event.sender, token, path, offset),
+    ),
   );
 
   ipcMain.handle(

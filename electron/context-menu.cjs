@@ -536,7 +536,7 @@ function showGuestContextMenu(wc, params, deps) {
   const host = wc.hostWebContents;
   if (host && !host.isDestroyed()) {
     menuSeq += 1;
-    pendingMenus.set(host.id, { token: menuSeq, menu, wc, win: popupWin });
+    pendingMenus.set(host.id, { token: menuSeq, menu, wc, win: popupWin, params });
     ctxLog('page menu', { items: template.length, host: host.id });
     host.send('shell:page-menu', {
       token: menuSeq,
@@ -591,8 +591,9 @@ function serializeItems(items) {
  * @param {Electron.WebContents} sender app window that showed the menu
  * @param {number} token
  * @param {number[]} path item indexes (submenus nest)
+ * @param {{x?: number, y?: number}} [offset] where the page starts inside the window
  */
-function runPageMenuItem(sender, token, path) {
+function runPageMenuItem(sender, token, path, offset) {
   const pending = pendingMenus.get(sender.id);
   if (!pending || pending.token !== token || !Array.isArray(path)) return { ok: false };
   let items = pending.menu.items;
@@ -606,6 +607,10 @@ function runPageMenuItem(sender, token, path) {
   if (!item || item.enabled === false || wc.isDestroyed()) return { ok: false };
   pendingMenus.delete(sender.id);
   try {
+    // params.x/y arrive in window coordinates; the click handlers read them as page ones.
+    const { params } = pending;
+    params.x = Math.max(0, Math.round(params.x - (Number(offset?.x) || 0)));
+    params.y = Math.max(0, Math.round(params.y - (Number(offset?.y) || 0)));
     wc.focus();
     item.click({}, win, wc);
   } catch (err) {

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useMotionOff } from '../hooks/useMotionOff';
@@ -18,11 +19,18 @@ export function FindBar({ query, activeMatch, matchCount, onQueryChange, onClose
   const motionOff = useMotionOff();
   const typed = query.trim().length > 0;
   const none = typed && matchCount === 0;
+  // The page area starts under the toolbar (and the bookmarks bar, when shown).
+  const [top, setTop] = useState(56);
+  useLayoutEffect(() => {
+    const stage = document.querySelector('.stage')?.getBoundingClientRect();
+    if (stage?.height) setTop(Math.round(stage.top) + 8);
+  }, []);
 
   return (
     <motion.div
       className="find-bar"
       role="search"
+      style={{ top }}
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}

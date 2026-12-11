@@ -1587,8 +1587,7 @@ html.tab-dragging iframe {
 
 /* ── Find on page: floating, right edge under the address bar ── */
 #root .find-bar {
-  position: absolute;
-  top: 8px;
+  position: fixed;
   right: 14px;
   z-index: 40;
   gap: 4px;

@@ -282,7 +282,8 @@ contextBridge.exposeInMainWorld('shell', {
     ipcRenderer.on('shell:page-menu', handler);
     return () => ipcRenderer.removeListener('shell:page-menu', handler);
   },
-  pageMenuRun: (token, path) => ipcRenderer.invoke('shell:page-menu-run', token, path),
+  pageMenuRun: (token, path, offset) =>
+    ipcRenderer.invoke('shell:page-menu-run', token, path, offset),
   siteInfo: (webContentsId) => ipcRenderer.invoke('shell:site-info', webContentsId),
   siteSetPermission: (webContentsId, name, allow) =>
     ipcRenderer.invoke('shell:site-set-permission', webContentsId, name, allow),

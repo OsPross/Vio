@@ -48,9 +48,9 @@ export function PageContextMenu() {
 
   useEffect(() => {
     const off = window.shell?.onPageMenu?.((m) => {
-      const rect = guestById(m.webContentsId)?.getBoundingClientRect();
       setExpanded('');
-      setMenu({ ...m, left: (rect?.left ?? 0) + m.x, top: (rect?.top ?? 0) + m.y });
+      // Electron reports the click in window coordinates.
+      setMenu({ ...m, left: m.x, top: m.y });
     });
     return () => off?.();
   }, []);
@@ -92,7 +92,10 @@ export function PageContextMenu() {
 
   const run = (path: number[], tag: string) => {
     if (!menu) return;
-    void window.shell?.pageMenuRun?.(menu.token, path).then((r) => {
+    // Main needs page coordinates for "copy image" / "inspect": send where the page starts.
+    const rect = guestById(menu.webContentsId)?.getBoundingClientRect();
+    const offset = { x: rect?.left ?? 0, y: rect?.top ?? 0 };
+    void window.shell?.pageMenuRun?.(menu.token, path, offset).then((r) => {
       if (r?.ok && tag === 'copy-link') toast(t('toast.linkCopied'), { id: 'copied' });
     });
     setMenu(null);
