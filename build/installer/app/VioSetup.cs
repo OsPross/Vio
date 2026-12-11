@@ -110,6 +110,10 @@ namespace VioSetup
         bool repair;
         readonly bool uninstallOnly;
         bool removing;
+        // Choices frozen when the user clicks Install; nothing reads the toggles after that.
+        bool wantLaunch, wantShortcut, wantDefault;
+        // The only gate for starting Vio: the toggle (frozen above) or the "Open Vio" button.
+        bool launchAllowed;
         Grid currentPage;
         bool installing;
         double shownProgress;
@@ -277,7 +281,7 @@ namespace VioSetup
                 };
             }
             El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>(removing ? "PageUninstall" : "PageWelcome")); };
-            El<Button>("LaunchBtn").Click += delegate { Launch(); Close(); };
+            El<Button>("LaunchBtn").Click += delegate { launchAllowed = true; Launch(); Close(); };
             El<Button>("OptionsBtn").Click += delegate { ToggleOptions(); };
             El<Button>("ChangeDir").Click += delegate { PickDir(); };
             KeyDown += delegate (object s, KeyEventArgs e)
@@ -903,6 +907,11 @@ namespace VioSetup
             }
             note.Visibility = Visibility.Collapsed;
 
+            // Update and repair hide the options, so they never start Vio by themselves.
+            wantLaunch = !isUpdate && El<CheckBox>("LaunchAfter").IsChecked == true;
+            wantShortcut = isUpdate || El<CheckBox>("DesktopShortcut").IsChecked == true;
+            wantDefault = !isUpdate && El<CheckBox>("DefaultBrowser").IsChecked == true;
+            launchAllowed = false;
             installing = true;
             El<Button>("XBtn").IsEnabled = false;
             El<TextBlock>("ProgressTitle").Text = L.S(repair ? "progress.repair" : isUpdate ? "progress.update" : "progress.install");
@@ -1034,7 +1043,7 @@ namespace VioSetup
         {
             StopTimers();
             installDir = dir;
-            if (El<CheckBox>("DesktopShortcut").IsChecked != true && !isUpdate)
+            if (!wantShortcut)
             {
                 try
                 {
@@ -1056,12 +1065,12 @@ namespace VioSetup
             {
                 wait.Stop();
                 if (progressTimer != null) progressTimer.Stop();
-                if (El<CheckBox>("LaunchAfter").IsChecked == true && !isUpdate)
+                if (wantLaunch)
                 {
                     // Still show the done screen briefly, then hand over to the browser.
                     ShowDone();
                     var go = new DispatcherTimer { Interval = TimeSpan.FromSeconds(motion ? 2.2 : 0.8) };
-                    go.Tick += delegate { go.Stop(); Launch(); OfferDefaultBrowser(); Close(); };
+                    go.Tick += delegate { go.Stop(); launchAllowed = true; Launch(); OfferDefaultBrowser(); Close(); };
                     go.Start();
                     El<Button>("LaunchBtn").Content = L.S("done.launching");
                     El<Button>("LaunchBtn").IsEnabled = false;
@@ -1076,7 +1085,7 @@ namespace VioSetup
         // Windows only lets the user choose: open the Default apps page, change nothing ourselves.
         void OfferDefaultBrowser()
         {
-            if (isUpdate || El<CheckBox>("DefaultBrowser").IsChecked != true) return;
+            if (!wantDefault) return;
             try { Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true }); }
             catch { }
         }
@@ -1085,6 +1094,7 @@ namespace VioSetup
         {
             Flash();
             ShowPage(El<Grid>("PageDone"));
+            El<Button>("CloseBtn").Focus();
             ShowCheck();
         }
 
@@ -1114,6 +1124,8 @@ namespace VioSetup
 
         void Launch()
         {
+            if (!launchAllowed) return;
+            launchAllowed = false;
             try
             {
                 var exe = System.IO.Path.Combine(installDir, "Vio.exe");

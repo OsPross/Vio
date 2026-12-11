@@ -357,9 +357,9 @@
                 <Button x:Name="ChangeDir" Style="{StaticResource Link}" DockPanel.Dock="Right" Margin="8,0,0,0" />
                 <TextBlock x:Name="DirText" Foreground="{DynamicResource SoftBrush}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
               </DockPanel>
-              <CheckBox x:Name="DesktopShortcut" IsChecked="True" Margin="0,14,0,0" />
-              <CheckBox x:Name="LaunchAfter" IsChecked="True" />
-              <CheckBox x:Name="DefaultBrowser" />
+              <CheckBox x:Name="DesktopShortcut" IsChecked="True" Focusable="False" Margin="0,14,0,0" />
+              <CheckBox x:Name="LaunchAfter" IsChecked="True" Focusable="False" />
+              <CheckBox x:Name="DefaultBrowser" Focusable="False" />
             </StackPanel>
             <TextBlock x:Name="RunningNote" Visibility="Collapsed" Margin="0,18,0,0" Foreground="{DynamicResource WarnBrush}" FontSize="13" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
