@@ -703,7 +703,7 @@
     "privateBanner": "Private window — history and tab session are not saved. Downloaded files stay on disk, but not in the list.",
     "torBanner": "Tor window — traffic through the Tor network. This window’s session is isolated (Tor daemon logic unchanged).",
     "hideSidebarBar": "Hide side bar",
-    "cmdPalettePlaceholder": "Search tabs, history, commands…  (> @ # ! ?)",
+    "cmdPalettePlaceholder": "Search tabs, bookmarks, history and settings",
     "cmdPaletteEmpty": "No results",
     "cmdGroupRecent": "Recent",
     "cmdGroupTabs": "Tabs",
@@ -749,7 +749,11 @@
     "soulStop": "Stop Soul",
     "soulClosePanel": "Close Soul panel",
     "shieldExtensionOwns": "Ads are blocked by {{name}} right now.",
-    "shieldExtensionOwnsGeneric": "Ads are blocked by an installed extension right now."
+    "shieldExtensionOwnsGeneric": "Ads are blocked by an installed extension right now.",
+    "cmdGroupSettings": "Settings",
+    "cmdGroupActions": "Actions",
+    "cmdGroupHelp": "Search shortcuts",
+    "cmdHelp": "> actions · @ tabs · * bookmarks · # history · / settings · ! bangs"
   },
   "sidebar": {
     "navGroup": "Navigation",
@@ -1212,7 +1216,10 @@
     "disableShield": "Disable protection for this site",
     "clearData": "Clear browsing data (cache)",
     "home": "Home page",
-    "theme": "Theme: {{name}}"
+    "theme": "Theme: {{name}}",
+    "newTorWindow": "New Tor window",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme"
   },
   "pages": {
     "home": "Home",

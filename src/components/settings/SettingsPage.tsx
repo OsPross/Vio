@@ -33,6 +33,7 @@ import { PrivacySection } from './sections/PrivacySection';
 import { SearchSection } from './sections/SearchSection';
 import { ShortcutsSection } from './sections/ShortcutsSection';
 import { SidebarSection } from './sections/SidebarSection';
+import { SETTINGS_SEARCH_EVENT, takePendingSettingsSearch } from '../../lib/settingsJump';
 
 /** Categories shown in the list (order = list order). */
 type CategoryId =
@@ -85,7 +86,16 @@ export function SettingsPage() {
   const t = useT();
   const motionOff = useMotionOff();
   const sectionMotion = sectionTransition(motionOff);
-  const [query, setQuery] = useState('');
+  // The command palette can open Settings already filtered to one option.
+  const [query, setQuery] = useState(() => takePendingSettingsSearch() ?? '');
+  useEffect(() => {
+    const on = (e: Event) => {
+      takePendingSettingsSearch();
+      setQuery(String((e as CustomEvent<string>).detail ?? ''));
+    };
+    window.addEventListener(SETTINGS_SEARCH_EVENT, on);
+    return () => window.removeEventListener(SETTINGS_SEARCH_EVENT, on);
+  }, []);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const alias = ALIASES[settingsTab];

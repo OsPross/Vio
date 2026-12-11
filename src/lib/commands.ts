@@ -114,6 +114,14 @@ export function getCommands(): CommandDef[] {
       run: () => host?.openTorTab(),
     },
     {
+      id: 'new-tor-window',
+      titleKey: 'commands.newTorWindow',
+      keywords: ['tor', 'onion', 'okno', 'window', 'prywatne', 'private'],
+      icon: Shield,
+      group: 'command',
+      run: () => void window.shell?.newWindow?.({ boot: 'tor' }),
+    },
+    {
       id: 'close-tab',
       titleKey: 'commands.closeTab',
       shortcut: 'Ctrl+W',
@@ -167,6 +175,7 @@ export function getCommands(): CommandDef[] {
     {
       id: 'downloads',
       titleKey: 'commands.downloads',
+      keywords: ['pobrane', 'pobieranie', 'downloads', 'pliki', 'files'],
       shortcut: 'Ctrl+J',
       icon: Download,
       group: 'command',
@@ -321,6 +330,7 @@ export function getCommands(): CommandDef[] {
     {
       id: 'clear-data',
       titleKey: 'commands.clearData',
+      keywords: ['wyczyść', 'wyczysc', 'dane', 'clear', 'data', 'cookies', 'ciasteczka', 'cache'],
       icon: Trash2,
       group: 'command',
       run: () => host?.clearData(),
@@ -331,6 +341,24 @@ export function getCommands(): CommandDef[] {
       icon: LayoutTemplate,
       group: 'command',
       run: () => host?.navigate(HOME_URL),
+    },
+    {
+      id: 'theme-light',
+      titleKey: 'commands.themeLight',
+      keywords: ['motyw', 'jasny', 'theme', 'light', 'paper'],
+      icon: Palette,
+      group: 'theme',
+      when: (c) => c.theme !== 'paper',
+      run: () => host?.patchSettings({ theme: 'paper' }),
+    },
+    {
+      id: 'theme-dark',
+      titleKey: 'commands.themeDark',
+      keywords: ['motyw', 'ciemny', 'theme', 'dark', 'midnight'],
+      icon: Palette,
+      group: 'theme',
+      when: (c) => c.theme === 'paper',
+      run: () => host?.patchSettings({ theme: 'midnight' }),
     },
     ...Object.entries(THEMES).map(([id, theme]) => ({
       id: `theme-${id}`,

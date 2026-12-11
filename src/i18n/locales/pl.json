@@ -703,7 +703,7 @@
     "privateBanner": "Okno prywatne — historia i sesja kart nie są zapisywane. Pobrane pliki zostają na dysku, ale nie w liście.",
     "torBanner": "Okno Tor — ruch przez sieć Tor. Sesja tego okna jest izolowana (logika demona Tor bez zmian).",
     "hideSidebarBar": "Ukryj pasek boczny",
-    "cmdPalettePlaceholder": "Szukaj kart, historii, poleceń…  (> @ # ! ?)",
+    "cmdPalettePlaceholder": "Szukaj kart, zakładek, historii i ustawień",
     "cmdPaletteEmpty": "Brak wyników",
     "cmdGroupRecent": "Ostatnie",
     "cmdGroupTabs": "Karty",
@@ -749,7 +749,11 @@
     "soulStop": "Zatrzymaj Soul",
     "soulClosePanel": "Zamknij panel Soul",
     "shieldExtensionOwns": "Reklamy blokuje teraz rozszerzenie {{name}}.",
-    "shieldExtensionOwnsGeneric": "Reklamy blokuje teraz zainstalowane rozszerzenie."
+    "shieldExtensionOwnsGeneric": "Reklamy blokuje teraz zainstalowane rozszerzenie.",
+    "cmdGroupSettings": "Ustawienia",
+    "cmdGroupActions": "Akcje",
+    "cmdGroupHelp": "Skróty wyszukiwania",
+    "cmdHelp": "> akcje · @ karty · * zakładki · # historia · / ustawienia · ! bangi"
   },
   "sidebar": {
     "navGroup": "Nawigacja",
@@ -1212,7 +1216,10 @@
     "disableShield": "Wyłącz ochronę dla tej strony",
     "clearData": "Wyczyść dane przeglądania (cache)",
     "home": "Strona startowa",
-    "theme": "Motyw: {{name}}"
+    "theme": "Motyw: {{name}}",
+    "newTorWindow": "Nowe okno Tor",
+    "themeLight": "Motyw jasny",
+    "themeDark": "Motyw ciemny"
   },
   "pages": {
     "home": "Strona startowa",
