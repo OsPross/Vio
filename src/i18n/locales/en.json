@@ -753,7 +753,10 @@
     "cmdGroupSettings": "Settings",
     "cmdGroupActions": "Actions",
     "cmdGroupHelp": "Search shortcuts",
-    "cmdHelp": "> actions · @ tabs · * bookmarks · # history · / settings · ! bangs"
+    "cmdHelp": "> actions · @ tabs · * bookmarks · # history · / settings · ! bangs",
+    "findCount": "{{a}} of {{n}}",
+    "zoomLevel": "Zoom {{n}}%",
+    "zoomPillReset": "Reset"
   },
   "sidebar": {
     "navGroup": "Navigation",

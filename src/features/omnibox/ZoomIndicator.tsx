@@ -73,7 +73,7 @@ export function ZoomIndicator({ percent, flash, onReset }: Props) {
             >
               <span className="zoom-pill-value">{percent}%</span>
               <button type="button" disabled={percent === 100} onClick={onReset}>
-                {t('chrome.zoomReset')}
+                {t('chrome.zoomPillReset')}
               </button>
             </motion.div>
           )}

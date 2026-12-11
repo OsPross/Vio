@@ -753,7 +753,10 @@
     "cmdGroupSettings": "Ustawienia",
     "cmdGroupActions": "Akcje",
     "cmdGroupHelp": "Skróty wyszukiwania",
-    "cmdHelp": "> akcje · @ karty · * zakładki · # historia · / ustawienia · ! bangi"
+    "cmdHelp": "> akcje · @ karty · * zakładki · # historia · / ustawienia · ! bangi",
+    "findCount": "{{a}} z {{n}}",
+    "zoomLevel": "Powiększenie {{n}}%",
+    "zoomPillReset": "Resetuj"
   },
   "sidebar": {
     "navGroup": "Nawigacja",
