@@ -19,18 +19,6 @@ export function useTabThumbCapture() {
     void captureTabThumb(tab.id, tab.url);
   }, [activeId]);
 
-  // Fresh picture of the active tab for Ctrl+Tab (taken just before switching away).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey && e.key === 'Tab')) return;
-      const st = useStore.getState();
-      const tab = st.tabs.find((t) => t.id === st.activeId);
-      if (tab && !tab.discarded) void captureTabThumb(tab.id, tab.url);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
-
   // Forget thumbnails of closed tabs.
   useEffect(
     () =>

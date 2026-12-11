@@ -80,6 +80,17 @@ function createWireGuest(deps) {
 
   function wireGuestChromeShortcuts(guestWc) {
     guestWc.on('before-input-event', (event, input) => {
+      // Ctrl/Meta release only (no other keys): lets the Ctrl+Tab switcher commit while a page has focus.
+      if (input.type === 'keyUp') {
+        if (input.key === 'Control' || input.key === 'Meta') {
+          try {
+            getMainWindow()?.webContents.send('shell:shortcut', { key: input.key, type: 'keyUp' });
+          } catch {
+            /* */
+          }
+        }
+        return;
+      }
       if (input.type !== 'keyDown') return;
       const payload = shortcutsGuest.normalizeInput(input);
       const mainWindow = getMainWindow();

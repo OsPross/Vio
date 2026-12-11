@@ -1463,7 +1463,8 @@
     "groupNew": "Nowa grupa",
     "groupAddTo": "Dodaj do grupy",
     "groupNewWithTab": "Dodaj do nowej grupy",
-    "groupRemoveFrom": "Usuń z grupy"
+    "groupRemoveFrom": "Usuń z grupy",
+    "switcherLabel": "Ostatnio używane karty"
   },
   "archive": {
     "title": "Zarchiwizowane karty",

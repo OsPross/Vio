@@ -19,6 +19,7 @@ import { tabTransition, MENU_MOTION } from '../../lib/motionPresets';
 import { pruneTabGroups } from '../../store/tabGroupsSlice';
 import { TabHoverCard, useTabHoverCard } from './TabHoverCard';
 import { TabItem } from './TabItem';
+import { TabSwitcher } from './TabSwitcher';
 import { TabGroupChip, TabGroupEditor, type GroupEditorState } from './TabGroupChip';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
@@ -280,6 +281,7 @@ export function TabStrip({
       </div>
 
       <TabGroupEditor state={groupEditor} onClose={() => setGroupEditor(null)} />
+      <TabSwitcher motionOff={Boolean(motionOff)} />
       <AnimatePresence>{newTabMenu && (
         <div
           className="tab-ctx-backdrop"

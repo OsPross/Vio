@@ -453,6 +453,8 @@ declare global {
           shift?: boolean;
           alt?: boolean;
           meta?: boolean;
+          /** 'keyUp' = Ctrl/Meta released inside a page */
+          type?: 'keyUp';
         }) => void,
       ) => () => void;
       onGuestKey: (cb: (payload: { key?: string; code?: string }) => void) => () => void;

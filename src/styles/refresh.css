@@ -668,3 +668,97 @@
   gap: 8px;
   justify-content: flex-start;
 }
+
+/* Ctrl+Tab switcher */
+.tab-switcher-sink {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  outline: none;
+  pointer-events: none;
+}
+.tab-switcher-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 35%, transparent);
+}
+.tab-switcher {
+  max-width: min(880px, 86vw);
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  border-radius: 14px;
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  scrollbar-width: thin;
+}
+.tab-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 196px);
+  justify-content: center;
+  gap: 8px;
+  min-width: min(612px, 80vw);
+}
+.tab-switcher-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 6px 8px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--fg);
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.tab-switcher-item.is-on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.tab-switcher-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--fg-3);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.tab-switcher-thumb img:not(.tab-switcher-fav-lg) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.tab-switcher-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px;
+}
+.tab-switcher-meta img {
+  flex: 0 0 auto;
+  border-radius: 3px;
+}
+.tab-switcher-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.tab-switcher-host {
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--fg-2);
+}

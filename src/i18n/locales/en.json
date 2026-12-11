@@ -1463,7 +1463,8 @@
     "groupNew": "New group",
     "groupAddTo": "Add to group",
     "groupNewWithTab": "Add to new group",
-    "groupRemoveFrom": "Remove from group"
+    "groupRemoveFrom": "Remove from group",
+    "switcherLabel": "Recently used tabs"
   },
   "archive": {
     "title": "Archived tabs",

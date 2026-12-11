@@ -10,6 +10,7 @@ import {
   type ShortcutHandlerKey,
   type ShortcutInput,
 } from '../lib/shortcutsRegistry';
+import { advanceTabSwitcher } from '../lib/tabSwitcher';
 import {
   BOOKMARKS_URL,
   DOWNLOADS_URL,
@@ -161,20 +162,13 @@ export function useShortcuts({
           case 'reopenClosedTab':
             reopenClosedTab();
             return true;
-          case 'nextTab': {
-            const st = useStore.getState();
-            const idx = st.tabs.findIndex((t) => t.id === st.activeId);
-            if (idx < 0 || st.tabs.length < 2) return true;
-            setActive(st.tabs[(idx + 1) % st.tabs.length].id);
+          case 'nextTab':
+            // Ctrl+Tab: recent-tabs switcher (hold Ctrl, Tab steps, release switches).
+            advanceTabSwitcher(1);
             return true;
-          }
-          case 'prevTab': {
-            const st = useStore.getState();
-            const idx = st.tabs.findIndex((t) => t.id === st.activeId);
-            if (idx < 0 || st.tabs.length < 2) return true;
-            setActive(st.tabs[(idx - 1 + st.tabs.length) % st.tabs.length].id);
+          case 'prevTab':
+            advanceTabSwitcher(-1);
             return true;
-          }
           case 'activateTab1':
           case 'activateTab2':
           case 'activateTab3':
@@ -466,6 +460,7 @@ export function useShortcuts({
 
   useEffect(() => {
     const off = window.shell?.onShortcut?.((payload) => {
+      if (payload.type === 'keyUp') return;
       handleChromeShortcut(shortcutInputFromPayload(payload));
     });
     return () => off?.();
