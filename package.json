@@ -130,7 +130,20 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
       "shortcutName": "Vio",
-      "uninstallDisplayName": "Vio"
+      "uninstallDisplayName": "Vio",
+      "artifactName": "Vio-Setup-${version}.${ext}",
+      "installerSidebar": "build/installer/sidebar.bmp",
+      "uninstallerSidebar": "build/installer/sidebar.bmp",
+      "installerHeader": "build/installer/header.bmp",
+      "include": "build/installer/installer.nsh",
+      "installerLanguages": [
+        "pl_PL"
+      ],
+      "language": "1045",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     }
   }
 }
