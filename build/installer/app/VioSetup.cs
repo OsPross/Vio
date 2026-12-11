@@ -40,6 +40,7 @@ namespace VioSetup
         readonly Random rng = new Random();
         string installDir;
         readonly bool isUpdate;
+        bool repair;
         Grid currentPage;
         bool installing;
         double shownProgress;
@@ -90,13 +91,7 @@ namespace VioSetup
             El<Image>("Orb").Source = planet;
             El<Image>("OrbGray").Source = Tint(planet, 1.0, 0.0);
             El<TextBlock>("DirText").Text = installDir;
-            if (isUpdate)
-            {
-                El<TextBlock>("WelcomeTitle").Text = L.S("update.title");
-                El<TextBlock>("WelcomeText").Text = L.S("update.text");
-                El<Button>("InstallBtn").Content = L.S("update.button");
-                El<FrameworkElement>("OptionsBtn").Visibility = Visibility.Collapsed;
-            }
+            if (isUpdate) ShowInstalledChoices();
 
             Wire();
             currentPage = El<Grid>("PageWelcome");
@@ -174,7 +169,9 @@ namespace VioSetup
             El<Button>("XBtn").Click += delegate { if (!installing) Close(); };
             El<Button>("CloseBtn").Click += delegate { Close(); };
             El<Button>("ErrorCloseBtn").Click += delegate { Close(); };
-            El<Button>("InstallBtn").Click += delegate { BeginInstall(); };
+            El<Button>("InstallBtn").Click += delegate { repair = false; BeginInstall(); };
+            El<Button>("RepairBtn").Click += delegate { repair = true; BeginInstall(); };
+            El<Button>("UninstallBtn").Click += delegate { Uninstall(); };
             El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>("PageWelcome")); };
             El<Button>("LaunchBtn").Click += delegate { Launch(); Close(); };
             El<Button>("OptionsBtn").Click += delegate { ToggleOptions(); };
@@ -278,6 +275,50 @@ namespace VioSetup
             ring.GradientStops[2].Color = Hex("#007C3AED");
             El<Ellipse>("Ring").Stroke = ring;
             El<Ellipse>("Dot").Fill = new SolidColorBrush(Hex("#8B7CF6"));
+        }
+
+        // First page when Vio is already on this computer: update, repair or uninstall.
+        void ShowInstalledChoices()
+        {
+            var installed = InstalledVersion();
+            El<TextBlock>("WelcomeTitle").Text = L.S("installed.title");
+            El<TextBlock>("WelcomeText").Text = installed == Config.Version
+                ? L.F("installed.same", installed)
+                : L.F("installed.newer", installed, Config.Version);
+            El<TextBlock>("InstalledNote").Text = L.S("installed.note");
+            El<TextBlock>("InstalledNote").Visibility = Visibility.Visible;
+            El<FrameworkElement>("Features").Visibility = Visibility.Collapsed;
+            El<Button>("InstallBtn").Content = L.S("update.button");
+            El<Button>("RepairBtn").Content = L.S("repair.button");
+            El<Button>("RepairBtn").Visibility = Visibility.Visible;
+            El<Button>("UninstallBtn").Content = L.S("uninstall.button");
+            El<Button>("UninstallBtn").Visibility = Visibility.Visible;
+            El<FrameworkElement>("OptionsBtn").Visibility = Visibility.Collapsed;
+        }
+
+        static string InstalledVersion()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Config.Guid))
+                {
+                    var v = key == null ? null : key.GetValue("DisplayVersion") as string;
+                    if (!string.IsNullOrEmpty(v)) return v;
+                }
+            }
+            catch { }
+            return "?";
+        }
+
+        void Uninstall()
+        {
+            try
+            {
+                var exe = System.IO.Path.Combine(installDir, "Uninstall Vio.exe");
+                Process.Start(new ProcessStartInfo(exe, "/currentuser") { UseShellExecute = false });
+                Close();
+            }
+            catch { Fail(L.S("error.files")); }
         }
 
         // ── ambient animation ────────────────────────────────────
@@ -570,7 +611,7 @@ namespace VioSetup
 
             installing = true;
             El<Button>("XBtn").IsEnabled = false;
-            El<TextBlock>("ProgressTitle").Text = L.S(isUpdate ? "progress.update" : "progress.install");
+            El<TextBlock>("ProgressTitle").Text = L.S(repair ? "progress.repair" : isUpdate ? "progress.update" : "progress.install");
             El<TextBlock>("StatusText").Text = L.S("progress.prepare");
             shownProgress = 0;
             targetProgress = 0;
@@ -734,8 +775,8 @@ namespace VioSetup
             }
             if (isUpdate)
             {
-                El<TextBlock>("DoneTitle").Text = L.S("done.updated.title");
-                El<TextBlock>("DoneText").Text = L.S("done.updated.text");
+                El<TextBlock>("DoneTitle").Text = L.S(repair ? "done.repaired.title" : "done.updated.title");
+                El<TextBlock>("DoneText").Text = L.S(repair ? "done.repaired.text" : "done.updated.text");
             }
 
             // Let the bar reach 100% before switching.

@@ -33,11 +33,22 @@ namespace VioSetup
                 "Vio jest teraz otwarte. Zamknij je, a potem kliknij jeszcze raz.",
                 "Vio is open right now. Close it, then click again." } },
             { "install", new[] { "Zainstaluj", "Install" } },
-            { "update.title", new[] { "Aktualizacja Vio", "Update Vio" } },
-            { "update.text", new[] {
-                "Masz już Vio. Zainstaluję nową wersję, a zakładki, hasła i ustawienia zostaną na miejscu.",
-                "You already have Vio. The new version goes on top; bookmarks, passwords and settings stay." } },
-            { "update.button", new[] { "Zaktualizuj", "Update" } },
+            { "installed.title", new[] { "Vio jest już zainstalowane", "Vio is already installed" } },
+            { "installed.newer", new[] {
+                "Masz wersję {0}, a ten instalator ma wersję {1}.",
+                "You have version {0}; this installer has version {1}." } },
+            { "installed.same", new[] { "Masz już wersję {0}, tę samą co ten instalator.", "You already have version {0}, the same as this installer." } },
+            { "installed.note", new[] {
+                "Napraw wgrywa pliki programu od nowa. Zakładki, hasła i ustawienia zostają.",
+                "Repair puts the program files back. Bookmarks, passwords and settings stay." } },
+            { "update.button", new[] { "Aktualizuj", "Update" } },
+            { "repair.button", new[] { "Napraw", "Repair" } },
+            { "uninstall.button", new[] { "Odinstaluj", "Uninstall" } },
+            { "progress.repair", new[] { "Naprawiam Vio", "Repairing Vio" } },
+            { "done.repaired.title", new[] { "Vio jest naprawione", "Vio is repaired" } },
+            { "done.repaired.text", new[] {
+                "Pliki programu są wgrane od nowa. Twoje dane zostały na miejscu.",
+                "The program files are fresh again. Your data is where you left it." } },
             { "progress.install", new[] { "Instaluję Vio", "Installing Vio" } },
             { "progress.update", new[] { "Aktualizuję Vio", "Updating Vio" } },
             { "progress.prepare", new[] { "Przygotowuję pliki", "Preparing files" } },

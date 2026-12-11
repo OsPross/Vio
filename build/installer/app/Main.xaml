@@ -327,6 +327,7 @@
                 <TextBlock x:Name="Feature3" Foreground="{DynamicResource SoftBrush}" FontSize="13.5" />
               </DockPanel>
             </StackPanel>
+            <TextBlock x:Name="InstalledNote" Visibility="Collapsed" Style="{StaticResource Body}" FontSize="13" Margin="0,14,0,0" />
             <StackPanel x:Name="Options" Visibility="Collapsed" Margin="0,20,0,0">
               <TextBlock x:Name="FolderLabel" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
               <DockPanel Margin="0,4,0,0">
@@ -339,6 +340,8 @@
             <TextBlock x:Name="RunningNote" Visibility="Collapsed" Margin="0,18,0,0" Foreground="{DynamicResource WarnBrush}" FontSize="13" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
               <Button x:Name="InstallBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="RepairBtn" Style="{StaticResource Ghost}" Visibility="Collapsed" Margin="8,0,0,0" />
+              <Button x:Name="UninstallBtn" Style="{StaticResource Ghost}" Visibility="Collapsed" />
               <Button x:Name="OptionsBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
