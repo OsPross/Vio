@@ -172,6 +172,10 @@ export const useStore = create<StoreState>()(
           mergedSettings as unknown as Record<string, unknown>,
           storage,
         ) as unknown as Settings;
+        // First-run welcome only on a brand-new profile: anyone with saved settings skips it.
+        if (p.settings && (p.settings as Partial<Settings>).onboardingDone === undefined) {
+          mergedSettings.onboardingDone = true;
+        }
         const bookmarkFolders = Array.isArray(p.bookmarkFolders)
           ? p.bookmarkFolders
           : current.bookmarkFolders;

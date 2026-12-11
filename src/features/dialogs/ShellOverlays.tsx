@@ -1,6 +1,8 @@
 import { Suspense, type Dispatch, type SetStateAction } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { getWindowMode } from '../../lib/windowBoot';
 import { normalizeInput, useStore } from '../../store';
-import { CommandPalette, TabArchiveOverlay, TaskManagerOverlay } from './lazy';
+import { CommandPalette, Onboarding, TabArchiveOverlay, TaskManagerOverlay } from './lazy';
 
 export type ShellOverlaysProps = {
   taskMgrOpen: boolean;
@@ -28,9 +30,20 @@ export function ShellOverlays({
   const setView = useStore((s) => s.setView);
   const settings = useStore((s) => s.settings);
   const bangs = useStore((s) => s.bangs);
+  const sessionReady = useStore((s) => s.sessionReady);
+  const patchSettings = useStore((s) => s.patchSettings);
+  const showOnboarding =
+    settings.onboardingDone === false && sessionReady && getWindowMode() === 'normal';
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {showOnboarding && (
+            <Onboarding key="onboarding" onDone={() => patchSettings({ onboardingDone: true })} />
+          )}
+        </AnimatePresence>
+      </Suspense>
       <Suspense fallback={null}>
         <TaskManagerOverlay open={taskMgrOpen} onClose={() => setTaskMgrOpen(false)} />
       </Suspense>

@@ -249,6 +249,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidePanelWidth: 420,
   activeSideAppId: null,
   theme: 'paper',
+  onboardingDone: false,
   accent: '#7B6CF0',
   useThemeAccent: true,
   uiGlass: true,

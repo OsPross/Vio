@@ -1491,5 +1491,29 @@
   "suggest": {
     "switchToTab": "Przełącz na kartę",
     "remove": "Usuń z historii"
+  },
+  "onboarding": {
+    "label": "Witaj w Vio",
+    "skip": "Pomiń",
+    "welcomeTitle": "Witaj w Vio",
+    "themeText": "Wybierz wygląd. Zmienisz go w każdej chwili w ustawieniach.",
+    "theme": {
+      "light": "Jasny",
+      "dark": "Ciemny"
+    },
+    "searchTitle": "Wyszukiwarka",
+    "searchText": "Tego silnika użyje pasek adresu, gdy wpiszesz zwykły tekst.",
+    "importTitle": "Twoje zakładki",
+    "importText": "Możesz przenieść zakładki z innej przeglądarki. Hasła i historia zostają tam, gdzie są.",
+    "importFrom": "Zakładki z {{browser}}",
+    "importBusy": "Przenoszę…",
+    "importDone": "Gotowe, {{n}}",
+    "importNone": "Brak zakładek",
+    "importError": "Nie udało się",
+    "importNoBrowsers": "Nie znalazłem Chrome, Brave ani Edge na tym komputerze. Zakładki zaimportujesz też później w Zakładkach.",
+    "stepOf": "Krok {{n}} z {{total}}",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "done": "Zaczynamy"
   }
 }

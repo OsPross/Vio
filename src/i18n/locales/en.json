@@ -1491,5 +1491,29 @@
   "suggest": {
     "switchToTab": "Switch to tab",
     "remove": "Remove from history"
+  },
+  "onboarding": {
+    "label": "Welcome to Vio",
+    "skip": "Skip",
+    "welcomeTitle": "Welcome to Vio",
+    "themeText": "Pick a look. You can change it any time in Settings.",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "searchTitle": "Search engine",
+    "searchText": "The address bar uses it when you type plain text.",
+    "importTitle": "Your bookmarks",
+    "importText": "Bring your bookmarks over from another browser. Passwords and history stay where they are.",
+    "importFrom": "Bookmarks from {{browser}}",
+    "importBusy": "Copying…",
+    "importDone": "Done, {{n}}",
+    "importNone": "No bookmarks",
+    "importError": "Could not import",
+    "importNoBrowsers": "Chrome, Brave or Edge were not found on this computer. You can also import later from Bookmarks.",
+    "stepOf": "Step {{n}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Get started"
   }
 }

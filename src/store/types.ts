@@ -164,6 +164,8 @@ export type HomeChromeItem = {
 export type HomeTodoItem = { id: string; text: string; done: boolean };
 
 export type Settings = {
+  /** First-run welcome finished or skipped (existing profiles count as done). */
+  onboardingDone?: boolean;
   searchEngine: SearchEngine;
   /** Preferred language of search results (engines that support URL lang params). */
   searchLanguage: SearchLanguage;
