@@ -3,6 +3,7 @@ import { Copy, ExternalLink, FolderOpen, Info } from 'lucide-react';
 import { useT } from '../i18n';
 import { InternalPage } from './InternalPage';
 import { CHROME_SHORTCUTS } from '../lib/shortcutsRegistry';
+import { toast } from '../lib/toast';
 
 type AppInfo = {
   appVersion: string;
@@ -17,7 +18,6 @@ type AppInfo = {
 export function AboutPage() {
   const t = useT();
   const [info, setInfo] = useState<AppInfo | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     void window.shell?.appInfo?.().then((r) => {
@@ -39,8 +39,7 @@ export function AboutPage() {
 
   const copy = async () => {
     await navigator.clipboard.writeText(lines.join('\n'));
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    toast(t('common.copied'), { id: 'copied' });
   };
 
   return (
@@ -51,7 +50,7 @@ export function AboutPage() {
       toolbar={
         <button type="button" className="history-sbtn secondary" onClick={() => void copy()}>
           <Copy size={14} strokeWidth={1.75} />
-          {copied ? t('common.copied') : t('internal.copyVersion')}
+          {t('internal.copyVersion')}
         </button>
       }
     >

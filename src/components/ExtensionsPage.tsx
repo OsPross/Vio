@@ -15,6 +15,7 @@ import { useStore } from '../store';
 import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { Switch } from './ui/Switch';
+import { toast } from '../lib/toast';
 
 type ExtRow = {
   id: string;
@@ -46,7 +47,6 @@ export function ExtensionsPage() {
   const updateTab = useStore((s) => s.updateTab);
   const [rows, setRows] = useState<ExtRow[]>([]);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [storeInput, setStoreInput] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
@@ -89,11 +89,10 @@ export function ExtensionsPage() {
 
   const installFolder = async () => {
     setBusy(true);
-    setErr(null);
     try {
       const res = await window.shell?.extensionsInstallFolder?.();
       if (res?.canceled) return;
-      if (!res?.ok) setErr(res?.error || t('internal.extInstallFailed'));
+      if (!res?.ok) toast(res?.error || t('internal.extInstallFailed'));
       await reload();
     } finally {
       setBusy(false);
@@ -105,10 +104,9 @@ export function ExtensionsPage() {
     const input = storeInput.trim();
     if (!input) return;
     setBusy(true);
-    setErr(null);
     try {
       const res = await window.shell?.extensionsInstallStore?.(input);
-      if (!res?.ok) setErr(res?.error || t('internal.extInstallStoreFailed'));
+      if (!res?.ok) toast(res?.error || t('internal.extInstallStoreFailed'));
       else setStoreInput('');
       await reload();
     } finally {
@@ -119,11 +117,10 @@ export function ExtensionsPage() {
 
   const updateOne = async (id: string) => {
     setBusy(true);
-    setErr(null);
     setMenuId(null);
     try {
       const res = await window.shell?.extensionsUpdate?.(id);
-      if (!res?.ok) setErr(res?.error || t('internal.extUpdateFailed'));
+      if (!res?.ok) toast(res?.error || t('internal.extUpdateFailed'));
       await reload();
     } finally {
       setBusy(false);
@@ -194,7 +191,6 @@ export function ExtensionsPage() {
         </>
       }
     >
-      {err ? <p className="extensions-err">{err}</p> : null}
 
       {rows.length === 0 ? (
         <div className="ip-empty library-empty">
@@ -279,7 +275,7 @@ export function ExtensionsPage() {
                           onClick={() => {
                             setMenuId(null);
                             void window.shell?.extensionsOpenOptions?.(ext.id).then((r) => {
-                              if (r && !r.ok && r.error) setErr(r.error);
+                              if (r && !r.ok && r.error) toast(r.error);
                             });
                           }}
                         >

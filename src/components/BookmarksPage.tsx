@@ -47,6 +47,7 @@ import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { Input } from './ui/Input';
 import { fitMenu } from '../lib/fitMenu';
+import { toast } from '../lib/toast';
 
 type Props = {
   onOpen: (url: string, opts?: { newTab?: boolean }) => void;
@@ -338,7 +339,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
       if (name.endsWith('.json') || text.trimStart().startsWith('{')) {
         const count = countChromeImportPreview(text);
         if (!count) {
-          window.alert(t('internal.bookmarksImportNone'));
+          toast(t('internal.bookmarksImportNone'));
           return;
         }
         if (!window.confirm(t('internal.bookmarksImportConfirm', { n: count }))) return;
@@ -346,7 +347,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
       } else {
         const parsed = parseNetscapeBookmarksHtml(text);
         if (!parsed.bookmarks.length) {
-          window.alert(t('internal.bookmarksImportNone'));
+          toast(t('internal.bookmarksImportNone'));
           return;
         }
         if (!window.confirm(t('internal.bookmarksImportConfirm', { n: parsed.bookmarks.length })))
@@ -355,7 +356,7 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
       }
       setImportOpen(false);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : t('internal.bookmarksImportFailed'));
+      toast(err instanceof Error ? err.message : t('internal.bookmarksImportFailed'));
     }
   };
 
@@ -365,14 +366,14 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
       if (!text) return;
       const count = countChromeImportPreview(text);
       if (!count) {
-        window.alert(t('internal.bookmarksImportNone'));
+        toast(t('internal.bookmarksImportNone'));
         return;
       }
       if (!window.confirm(t('internal.bookmarksImportConfirm', { n: count }))) return;
       mergeImportedBookmarks(parseChromeBookmarksJson(text));
       setImportOpen(false);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : t('internal.bookmarksImportFailed'));
+      toast(err instanceof Error ? err.message : t('internal.bookmarksImportFailed'));
     }
   };
 
@@ -387,12 +388,12 @@ export function BookmarksPage({ onOpen, onEditBookmark }: Props) {
         const res = await window.shell.bookmarksSaveExport(html);
         if (res?.canceled) return;
         if (!res?.ok) {
-          window.alert(res?.error || t('internal.bookmarksExportFailed'));
+          toast(res?.error || t('internal.bookmarksExportFailed'));
         }
         return;
       }
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : t('internal.bookmarksExportFailed'));
+      toast(err instanceof Error ? err.message : t('internal.bookmarksExportFailed'));
       return;
     }
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });

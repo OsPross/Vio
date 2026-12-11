@@ -29,7 +29,6 @@ export type ChromeOverlaysProps = {
   setFindQuery: Dispatch<SetStateAction<string>>;
   runFind: (q: string, backward?: boolean) => void;
   closeFind: () => void;
-  fsToast: boolean;
   htmlFullscreen: boolean;
   certWarn: CertWarn | null;
   setCertWarn: Dispatch<SetStateAction<CertWarn | null>>;
@@ -53,7 +52,6 @@ export function ChromeOverlays({
   setFindQuery,
   runFind,
   closeFind,
-  fsToast,
   htmlFullscreen,
   certWarn,
   setCertWarn,
@@ -83,9 +81,6 @@ export function ChromeOverlays({
           onClose={closeFind}
           onNext={(backward) => runFind(findQuery, backward)}
         />
-      )}
-      {fsToast && htmlFullscreen && (
-        <div className="html-fs-toast">{t('chrome.escToExit')}</div>
       )}
       {certWarn && (
         <div className="cert-warn-overlay" role="alertdialog">

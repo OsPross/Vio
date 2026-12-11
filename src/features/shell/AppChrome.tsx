@@ -113,7 +113,6 @@ export type AppChromeProps = {
   setFindQuery: Dispatch<SetStateAction<string>>;
   runFind: (q: string, backward?: boolean) => void;
   closeFind: () => void;
-  fsToast: boolean;
   certWarn: CertWarn | null;
   setCertWarn: Dispatch<SetStateAction<CertWarn | null>>;
   certRemember: boolean;
@@ -209,7 +208,6 @@ export function AppChrome({
   setFindQuery,
   runFind,
   closeFind,
-  fsToast,
   certWarn,
   setCertWarn,
   certRemember,
@@ -530,7 +528,6 @@ export function AppChrome({
           setFindQuery={setFindQuery}
           runFind={runFind}
           closeFind={closeFind}
-          fsToast={fsToast}
           htmlFullscreen={htmlFullscreen}
           certWarn={certWarn}
           setCertWarn={setCertWarn}

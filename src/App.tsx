@@ -25,6 +25,7 @@ import { usePageActions } from './hooks/usePageActions';
 import { useAutomationBridge } from './hooks/useAutomationBridge';
 import { useUiSounds } from './hooks/useUiSounds';
 import { useT } from './i18n';
+import { ToastHost } from './components/ui/ToastHost';
 
 /** Heavy routes / dialogs — not needed for first paint */
 const SettingsPage = lazy(() =>
@@ -128,7 +129,6 @@ export function App() {
   const [clearDataOpen, setClearDataOpen] = useState(false);
   const [aboutInfo, setAboutInfo] = useState<AboutInfo | null>(null);
   const [htmlFullscreen, setHtmlFullscreen] = useState(false);
-  const [fsToast, setFsToast] = useState(false);
   const [certRemember, setCertRemember] = useState(false);
 
   const {
@@ -159,7 +159,6 @@ export function App() {
     htmlFullscreen,
     setPwForPage,
     setSaveOffer,
-    setFsToast,
     patchSettings,
   });
 
@@ -255,6 +254,7 @@ export function App() {
   const shell = (node: React.ReactNode) => (
     <MotionConfig reducedMotion={motionOff ? 'always' : 'never'}>
       {node}
+      <ToastHost />
       <ShellOverlays
         taskMgrOpen={taskMgrOpen}
         setTaskMgrOpen={setTaskMgrOpen}
@@ -365,7 +365,6 @@ export function App() {
               setFindQuery={setFindQuery}
               runFind={runFind}
               closeFind={closeFind}
-              fsToast={fsToast}
               certWarn={certWarn}
               setCertWarn={setCertWarn}
               certRemember={certRemember}

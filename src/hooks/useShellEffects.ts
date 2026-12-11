@@ -2,6 +2,8 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { SaveOffer } from '../features/tabs';
 import { setUiLocale } from '../i18n/core';
 import { applyThemeToDom, THEMES, type Settings } from '../store';
+import { t as translate } from '../i18n/core';
+import { dismissToast, toast } from '../lib/toast';
 
 export type UseShellEffectsArgs = {
   settings: Settings;
@@ -13,7 +15,6 @@ export type UseShellEffectsArgs = {
   htmlFullscreen: boolean;
   setPwForPage: Dispatch<SetStateAction<number>>;
   setSaveOffer: Dispatch<SetStateAction<SaveOffer | null>>;
-  setFsToast: Dispatch<SetStateAction<boolean>>;
   patchSettings: (patch: Partial<Settings>) => void;
 };
 
@@ -28,7 +29,6 @@ export function useShellEffects({
   htmlFullscreen,
   setPwForPage,
   setSaveOffer,
-  setFsToast,
   patchSettings,
 }: UseShellEffectsArgs): void {
   // applyThemeToDom used to run on EVERY settings change (any slider, any text field):
@@ -143,12 +143,8 @@ export function useShellEffects({
   }, [settings.allowInspect]);
 
   useEffect(() => {
-    if (!htmlFullscreen) {
-      setFsToast(false);
-      return;
-    }
-    setFsToast(true);
-    const t = window.setTimeout(() => setFsToast(false), 4000);
-    return () => window.clearTimeout(t);
-  }, [htmlFullscreen, setFsToast]);
+    if (!htmlFullscreen) return;
+    toast(translate('chrome.escToExit'), { id: 'fullscreen', duration: 4000 });
+    return () => dismissToast('fullscreen');
+  }, [htmlFullscreen]);
 }

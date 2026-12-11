@@ -5,6 +5,7 @@ import { Select } from '../../ui/Select';
 import { SEARCH_ENGINES, useStore, type SearchEngine, type SearchLanguage } from '../../../store';
 import { useT } from '../../../i18n';
 import { FieldRow, Row, SettingsDisclosure, SettingsGroup, Toggle } from '../SettingsControls';
+import { toast } from '../../../lib/toast';
 
 export function SearchSection({ part = 'search' }: { part?: 'search' | 'tor' } = {}) {
   const t = useT();
@@ -122,7 +123,7 @@ export function SearchSection({ part = 'search' }: { part?: 'search' | 'tor' } =
               .then((r: { ok?: boolean; error?: string }) => {
                 if (r && r.ok === false && v) {
                   patchSettings({ torDaemonAutostart: false });
-                  window.alert(r.error || t('settings.search.torDaemonAutostartFail'));
+                  toast(r.error || t('settings.search.torDaemonAutostartFail'));
                 }
               });
           }}

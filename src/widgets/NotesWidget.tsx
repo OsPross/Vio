@@ -17,7 +17,6 @@ import {
   Search,
   StickyNote,
   Trash2,
-  Undo2,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
@@ -30,6 +29,7 @@ import {
   type NoteRecord,
 } from '../lib/notesApi';
 import { useT, useUiLocale, type TParams } from '../i18n';
+import { toast } from '../lib/toast';
 
 const SAVE_DEBOUNCE_MS = 420;
 const UNDO_MS = 6000;
@@ -134,7 +134,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
   const rootRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const demoRows = previewNotes(t);
   const [notes, setNotes] = useState<NoteRow[]>([]);
@@ -146,7 +145,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
   const [panelW, setPanelW] = useState(0);
   const [listWidth, setListWidth] = useState(LIST_DEFAULT);
   const [mobileShowList, setMobileShowList] = useState(true);
-  const [pendingDelete, setPendingDelete] = useState<NoteRow | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; id: string } | null>(null);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => new Set());
 
@@ -257,7 +255,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
   useEffect(() => {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      if (undoTimer.current) clearTimeout(undoTimer.current);
       if (!preview) void flushSave();
     };
   }, [flushSave, preview]);
@@ -350,7 +347,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
     const target = notes.find((n) => n.id === (id || activeId));
     if (!target) return;
     const snapshot = { ...target };
-    setPendingDelete(snapshot);
     setCtxMenu(null);
     setNotes((prev) => {
       const rest = prev.filter((n) => n.id !== snapshot.id);
@@ -359,24 +355,21 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
       setDraft(next?.body ?? '');
       return rest;
     });
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(async () => {
-      undoTimer.current = null;
-      setPendingDelete(null);
-      await notesDelete(snapshot.id);
-    }, UNDO_MS);
-  };
-
-  const undoDelete = () => {
-    if (!pendingDelete) return;
-    if (undoTimer.current) {
-      clearTimeout(undoTimer.current);
-      undoTimer.current = null;
-    }
-    setNotes((prev) => sortNotes([pendingDelete, ...prev]));
-    setActiveId(pendingDelete.id);
-    setDraft(pendingDelete.body);
-    setPendingDelete(null);
+    // Deleted for good only when the toast goes away without "undo".
+    toast(t('widgets.ui.notes.deleted', { title: snapshot.title }), {
+      duration: UNDO_MS,
+      action: {
+        label: t('widgets.ui.undo'),
+        run: () => {
+          setNotes((prev) => sortNotes([snapshot, ...prev]));
+          setActiveId(snapshot.id);
+          setDraft(snapshot.body);
+        },
+      },
+      onClose: (reason) => {
+        if (reason !== 'action') void notesDelete(snapshot.id);
+      },
+    });
   };
 
   const format = (kind: 'bold' | 'list' | 'check') => {
@@ -478,16 +471,6 @@ export function NotesWidget({ size, preview }: { size: 'S' | 'M' | 'L'; preview?
       className={`hw-notes hw-size-${size}${wide ? ' is-wide' : ' is-narrow'}${empty ? ' is-empty' : ''}`}
       style={wide ? ({ ['--notes-list-w']: `${listWidth}px` } as CSSProperties) : undefined}
     >
-      {pendingDelete && !preview && (
-        <div className="hw-notes-undo" role="status">
-          <span>{t('widgets.ui.notes.deleted', { title: pendingDelete.title })}</span>
-          <button type="button" className="hw-notes-undo-btn" onClick={undoDelete}>
-            <Undo2 size={14} />
-            {t('widgets.ui.undo')}
-          </button>
-        </div>
-      )}
-
       {empty ? (
         <div className="hw-notes-empty-full">
           <StickyNote size={36} strokeWidth={1.4} aria-hidden />

@@ -18,6 +18,8 @@ import { t as tCore } from '../i18n/core';
 import { InternalPage } from './InternalPage';
 import { LibrarySwitcher } from './LibrarySwitcher';
 import { fitMenu } from '../lib/fitMenu';
+import { copyLinkWithToast } from '../lib/copyLink';
+import { toast } from '../lib/toast';
 
 type Visit = {
   id: string;
@@ -325,6 +327,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
   const clearData = async () => {
     if (!window.confirm(clearConfirmRange(clearRange))) return;
     await window.shell?.historyClear?.({ range: clearRange });
+    toast(t('toast.browsingCleared'));
     void reload();
   };
 
@@ -334,11 +337,7 @@ export function HistoryPage({ onOpen, onOpenNewTab }: Props) {
   };
 
   const copyLink = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* */
-    }
+    copyLinkWithToast(url);
   };
 
   const toggleSelect = (item: GroupedVisit, index: number, shift: boolean) => {

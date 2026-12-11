@@ -7,6 +7,7 @@ import type { StoreState } from './storeState';
 import { toClosedTab } from './toClosedTab';
 import type { ClosedTab, Tab } from './types';
 import { uid } from './uid';
+import { toastClosedTab } from '../lib/closedTabToast';
 
 export type TabsSlice = {
   tabs: Tab[];
@@ -141,7 +142,13 @@ export const createTabsSlice: StateCreator<StoreState, [], [], TabsSlice> = (set
       let nextClosed = closedTabs;
       if (closing && !isTorTab(closing) && !opts?.skipClosedStack) {
         const entry = toClosedTab(closing, idx);
-        if (entry) nextClosed = [entry, ...closedTabs].slice(0, MAX_CLOSED_TABS);
+        if (entry) {
+          nextClosed = [entry, ...closedTabs].slice(0, MAX_CLOSED_TABS);
+          toastClosedTab(() => {
+            // Never fall through to "reopen a closed window".
+            if (get().closedTabs.length) get().reopenClosedTab();
+          });
+        }
       }
       if (tabs.length <= 1) {
         // Closing last tab: if pinned-only policy — still replace; keep closed stack

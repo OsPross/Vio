@@ -25,6 +25,7 @@ import { TabSwitcher } from './TabSwitcher';
 import { TabDragGhost } from './TabDragGhost';
 import { canTearOff, tearOffTab, useTabReceive } from '../../lib/tabTearOff';
 import { TabGroupChip, TabGroupEditor, type GroupEditorState } from './TabGroupChip';
+import { addBookmarkWithToast } from '../../lib/bookmarkToast';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -180,7 +181,7 @@ export function TabStrip({
         // Leaves this window (and its group); main picks the target window.
         void tearOffTab(tab.id, p.sx, p.sy);
       } else if (hit?.closest('.bookmarks-bar') && tab && /^https?:\/\//i.test(tab.url) && !isTorTab(tab)) {
-        useStore.getState().addBookmark({
+        addBookmarkWithToast({
           title: tab.title || tab.url,
           url: tab.url,
           folderId: BOOKMARKS_BAR_FOLDER_ID,

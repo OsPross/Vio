@@ -5,6 +5,7 @@ import { Switch } from './ui/Switch';
 import { useT } from '../i18n';
 import { popupTransition } from '../lib/motionPresets';
 import { useMotionOff } from '../hooks/useMotionOff';
+import { toast } from '../lib/toast';
 
 type ExtRow = {
   id: string;
@@ -31,7 +32,6 @@ type Props = {
 export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
   const t = useT();
   const [rows, setRows] = useState<ExtRow[]>([]);
-  const [err, setErr] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const motionOffFlag = useMotionOff();
@@ -45,7 +45,6 @@ export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setErr(null);
     void reload();
   }, [open, reload]);
 
@@ -70,7 +69,6 @@ export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
   }, [open, onClose]);
 
   const openExt = async (ext: ExtRow, el: HTMLElement) => {
-    setErr(null);
     setBusyId(ext.id);
     try {
       const rect = el.getBoundingClientRect();
@@ -80,12 +78,12 @@ export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
       });
       await reload();
       if (!res?.ok) {
-        setErr(res?.error || t('chrome.extOpenFailed'));
+        toast(res?.error || t('chrome.extOpenFailed'));
         return;
       }
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : t('chrome.extOpenFailed'));
+      toast(e instanceof Error ? e.message : t('chrome.extOpenFailed'));
     } finally {
       setBusyId(null);
     }
@@ -114,7 +112,6 @@ export function ExtensionsPopup({ open, onClose, onManage, tabId }: Props) {
             <strong>{t('chrome.extensions')}</strong>
           </header>
 
-          {err ? <p className="ext-menu-err">{err}</p> : null}
 
           {rows.length === 0 ? (
             <div className="chrome-flyout-empty">

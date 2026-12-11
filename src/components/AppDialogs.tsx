@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { buildQrSvg } from '../lib/miniQr';
 import { useT } from '../i18n';
+import { copyLinkWithToast } from '../lib/copyLink';
 
 type Props = {
   url: string;
@@ -38,7 +39,7 @@ export function QrShareDialog({ url, onClose }: Props) {
             type="button"
             className="sbtn ghost"
             onClick={() => {
-              void navigator.clipboard.writeText(url);
+              copyLinkWithToast(url);
             }}
           >
             {t('dialogs.qrCopy')}

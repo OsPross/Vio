@@ -3,6 +3,7 @@ import { useT } from '../i18n';
 import { folderTitleById, suggestFolderByDomain } from '../lib/bookmarkFolderSuggest';
 import { BOOKMARKS_BAR_FOLDER_ID, useStore } from '../store';
 import { Select } from './ui/Select';
+import { addBookmarkWithToast } from '../lib/bookmarkToast';
 
 type Props = {
   open: boolean;
@@ -28,7 +29,6 @@ export function BookmarkPopover({
   const folders = useStore((s) => s.bookmarkFolders);
   const bookmarks = useStore((s) => s.bookmarks);
   const existing = useStore((s) => s.bookmarks.find((b) => b.url === url));
-  const addBookmark = useStore((s) => s.addBookmark);
   const updateBookmark = useStore((s) => s.updateBookmark);
   const removeBookmark = useStore((s) => s.removeBookmark);
 
@@ -81,7 +81,7 @@ export function BookmarkPopover({
     if (existing) {
       updateBookmark(existing.id, { title: nextTitle, folderId });
     } else {
-      addBookmark({ title: nextTitle, url, folderId });
+      addBookmarkWithToast({ title: nextTitle, url, folderId });
     }
     onClose();
   };

@@ -4,6 +4,7 @@ import { Select } from '../../ui/Select';
 import { useT } from '../../../i18n';
 import { useIsDevBuild } from '../../../hooks/useAppInfo';
 import { Row, SettingsGroup, SliderRow, Toggle } from '../SettingsControls';
+import { toast } from '../../../lib/toast';
 
 export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'advanced' } = {}) {
   const t = useT();
@@ -11,7 +12,6 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const [mem, setMem] = useState<{ workingSetMb: number; processes: number } | null>(null);
-  const [cacheMsg, setCacheMsg] = useState('');
   const [restartHint, setRestartHint] = useState(false);
 
   useEffect(() => {
@@ -185,8 +185,7 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
             className="sbtn"
             onClick={() => {
               void window.shell?.perfClearCache?.().then(() => {
-                setCacheMsg(t('settings.perf.cacheCleared'));
-                setTimeout(() => setCacheMsg(''), 2500);
+                toast(t('settings.perf.cacheCleared'));
               });
             }}
           >
@@ -208,7 +207,6 @@ export function PerformanceSection({ part = 'advanced' }: { part?: 'tabs' | 'adv
           </button>
         </Row>
         )}
-        {cacheMsg && <p className="snote">{cacheMsg}</p>}
         {restartHint && <p className="snote warn">{t('settings.perf.restartHint')}</p>}
       </SettingsGroup>
       )}

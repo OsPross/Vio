@@ -4769,21 +4769,6 @@ html:not([data-theme='paper']) .app-menu-seg button.on {
 .app.html-fullscreen .stage {
   inset: 0;
 }
-.html-fs-toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elev) 92%, #000 8%);
-  border: 1px solid var(--line);
-  color: var(--fg-2);
-  font-size: 13px;
-  pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
 
 .cert-warn-overlay {
   position: fixed;

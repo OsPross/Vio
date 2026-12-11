@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import { Dropdown } from './ui/Dropdown';
+import { toast } from '../lib/toast';
 
 export type ClearDataRange = 'hour' | 'day' | 'week' | 'all';
 
@@ -59,6 +60,7 @@ export function ClearDataDialog({
       } else {
         await window.shell?.historyClear?.({ range });
       }
+      toast(t('toast.browsingCleared'), { id: 'browsing-cleared' });
       onClose();
     } finally {
       setBusy(false);

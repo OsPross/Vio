@@ -46,6 +46,7 @@ import { LoadingLine } from './LoadingLine';
 import { SiteSecurityIcon } from './SiteSecurityIcon';
 import type { WebviewEl } from '../tabs';
 import { fitMenu } from '../../lib/fitMenu';
+import { toast } from '../../lib/toast';
 
 const ShieldPanel = lazy(() =>
   import('../../components/ShieldPanel').then((m) => ({ default: m.ShieldPanel })),
@@ -490,7 +491,9 @@ export function BrowserChrome({
                     }
                   }}
                   onForget={() => {
-                    void window.shell?.privacyForgetSite?.(active?.url || '');
+                    void window.shell
+                      ?.privacyForgetSite?.(active?.url || '')
+                      .then(() => toast(t('toast.siteCleared')));
                     setShieldOpen(false);
                   }}
                 />

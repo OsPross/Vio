@@ -34,6 +34,7 @@ import {
   type BookmarkFolder,
   type BookmarksBarMode,
 } from '../store';
+import { addBookmarkWithToast } from '../lib/bookmarkToast';
 
 export type OpenBookmarkOpts = {
   newTab?: boolean;
@@ -146,7 +147,6 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
   const updateBookmark = useStore((s) => s.updateBookmark);
   const reorderBookmarks = useStore((s) => s.reorderBookmarks);
   const moveBookmark = useStore((s) => s.moveBookmark);
-  const addBookmark = useStore((s) => s.addBookmark);
   const addBookmarkFolder = useStore((s) => s.addBookmarkFolder);
   const updateTab = useStore((s) => s.updateTab);
   const activeId = useStore((s) => s.activeId);
@@ -336,9 +336,9 @@ export function BookmarksBar({ onOpen, onEdit, activeUrl }: Props) {
       } catch {
         /* */
       }
-      addBookmark({ title, url, folderId });
+      addBookmarkWithToast({ title, url, folderId });
     },
-    [addBookmark],
+    [],
   );
 
   const onNativeDragOver = (e: React.DragEvent) => {

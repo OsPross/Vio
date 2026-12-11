@@ -11,6 +11,7 @@ import {
   useStore,
   type Tab,
 } from '../store';
+import { copyLinkWithToast } from '../lib/copyLink';
 
 export type UseBindCommandHostArgs = {
   openTorTab: (url?: string) => void | Promise<void>;
@@ -161,7 +162,7 @@ export function useAppMenuActions({
     },
     savePdf: () => saveActivePdf(),
     copyLink: () => {
-      if (pageUrlForShare) void navigator.clipboard.writeText(pageUrlForShare);
+      if (pageUrlForShare) copyLinkWithToast(pageUrlForShare);
     },
     showQr: () => {
       if (pageUrlForShare) setQrOpen(true);

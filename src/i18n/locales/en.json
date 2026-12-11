@@ -1562,5 +1562,18 @@
     "remember": "Remember for this site",
     "allow": "Allow",
     "deny": "Don't allow"
+  },
+  "toast": {
+    "bookmarked": "Added to bookmarks",
+    "undo": "Undo",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy",
+    "tabClosed": "Tab closed",
+    "tabsClosed": "Tabs closed: {{n}}",
+    "restore": "Restore",
+    "downloaded": "Download finished: {{name}}",
+    "show": "Show",
+    "siteCleared": "Site data cleared",
+    "browsingCleared": "Browsing data cleared"
   }
 }

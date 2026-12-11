@@ -6,6 +6,7 @@ import { useMotionOff } from '../../hooks/useMotionOff';
 import { popupTransition } from '../../lib/motionPresets';
 import { useT } from '../../i18n';
 import { useStore } from '../../store';
+import { toast } from '../../lib/toast';
 
 type Info = {
   origin: string;
@@ -34,7 +35,6 @@ export function SitePanel({ url, webContentsId, tor, isPrivate, className, child
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<Info | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [toast, setToast] = useState('');
   const [pos, setPos] = useState({ left: 0, top: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -89,12 +89,6 @@ export function SitePanel({ url, webContentsId, tor, isPrivate, className, child
     if (r) setPos({ left: Math.round(r.left - 8), top: Math.round(r.bottom + 10) });
   }, [open]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(''), 2600);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
   const isOn = (key: (typeof ROWS)[number]) =>
     key === 'popups' ? Boolean(info?.popups) : info?.permissions[key] === 'allow';
 
@@ -115,7 +109,7 @@ export function SitePanel({ url, webContentsId, tor, isPrivate, className, child
       return;
     }
     void window.shell?.siteClearData?.(webContentsId).then((r) => {
-      setToast(r?.ok ? t('site.cleared', { host }) : t('site.clearFailed'));
+      toast(r?.ok ? t('site.cleared', { host }) : t('site.clearFailed'));
       setOpen(false);
     });
   };
@@ -197,11 +191,6 @@ export function SitePanel({ url, webContentsId, tor, isPrivate, className, child
               </motion.div>
             )}
           </AnimatePresence>
-          {toast && (
-            <div className="site-toast" role="status">
-              {toast}
-            </div>
-          )}
         </>,
         document.body,
       )}
