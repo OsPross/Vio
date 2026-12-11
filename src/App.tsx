@@ -115,7 +115,6 @@ export function App() {
   });
 
   const [shieldOpen, setShieldOpen] = useState(false);
-  const [permRemember, setPermRemember] = useState(true);
   const [tabMenu, setTabMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
   const [newTabMenu, setNewTabMenu] = useState<{ x: number; y: number } | null>(null);
   const [omniMenu, setOmniMenu] = useState<{ x: number; y: number } | null>(null);
@@ -174,7 +173,7 @@ export function App() {
   const {
     blockedToday,
     permAsk,
-    setPermAsk,
+    dismissPermAsk,
     extInstallAsk,
     setExtInstallAsk,
     httpsWarn,
@@ -382,11 +381,9 @@ export function App() {
               torError={torError}
               setTorError={setTorError}
               permAsk={permAsk}
-              setPermAsk={setPermAsk}
+              dismissPermAsk={dismissPermAsk}
               extInstallAsk={extInstallAsk}
               setExtInstallAsk={setExtInstallAsk}
-              permRemember={permRemember}
-              setPermRemember={setPermRemember}
               saveOffer={saveOffer}
               setSaveOffer={setSaveOffer}
               setPwForPage={setPwForPage}

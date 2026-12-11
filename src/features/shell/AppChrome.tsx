@@ -129,11 +129,9 @@ export type AppChromeProps = {
   torError: string | null;
   setTorError: Dispatch<SetStateAction<string | null>>;
   permAsk: PermAsk | null;
-  setPermAsk: Dispatch<SetStateAction<PermAsk | null>>;
+  dismissPermAsk: (askId: string) => void;
   extInstallAsk: ExtInstallAsk | null;
   setExtInstallAsk: Dispatch<SetStateAction<ExtInstallAsk | null>>;
-  permRemember: boolean;
-  setPermRemember: Dispatch<SetStateAction<boolean>>;
   saveOffer: SaveOffer | null;
   setSaveOffer: Dispatch<SetStateAction<SaveOffer | null>>;
   setPwForPage: Dispatch<SetStateAction<number>>;
@@ -227,11 +225,9 @@ export function AppChrome({
   torError,
   setTorError,
   permAsk,
-  setPermAsk,
+  dismissPermAsk,
   extInstallAsk,
   setExtInstallAsk,
-  permRemember,
-  setPermRemember,
   saveOffer,
   setSaveOffer,
   setPwForPage,
@@ -671,11 +667,9 @@ export function AppChrome({
           )}
           <StageOverlays
             permAsk={permAsk}
-            setPermAsk={setPermAsk}
+            dismissPermAsk={dismissPermAsk}
             extInstallAsk={extInstallAsk}
             setExtInstallAsk={setExtInstallAsk}
-            permRemember={permRemember}
-            setPermRemember={setPermRemember}
             saveOffer={saveOffer}
             setSaveOffer={setSaveOffer}
             passwordsOfferSave={settings.passwordsOfferSave}

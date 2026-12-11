@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { setWindowBoot } from '../lib/windowBoot';
 import { tabFromDetached } from '../lib/tabTearOff';
@@ -55,7 +55,13 @@ export function useIpcEvents({
   setCertRemember,
 }: UseIpcEventsArgs) {
   const [blockedToday, setBlockedToday] = useState(0);
-  const [permAsk, setPermAsk] = useState<PermAsk | null>(null);
+  // Several asks wait in line; the first one is on screen.
+  const [permQueue, setPermQueue] = useState<PermAsk[]>([]);
+  const permAsk = permQueue[0] ?? null;
+  const dismissPermAsk = useCallback(
+    (askId: string) => setPermQueue((q) => q.filter((a) => a.askId !== askId)),
+    [],
+  );
   const [extInstallAsk, setExtInstallAsk] = useState<ExtInstallAsk | null>(null);
   const [httpsWarn, setHttpsWarn] = useState<HttpsWarn | null>(null);
   const [popupBlocked, setPopupBlocked] = useState<PopupBlocked | null>(null);
@@ -148,11 +154,17 @@ export function useIpcEvents({
 
   useEffect(() => {
     const unsub = window.shell?.onPermissionAsk?.((req) => {
-      setPermAsk({
-        askId: String(req.askId || ''),
+      const askId = String(req.askId || '');
+      if (req.cancel) {
+        dismissPermAsk(askId);
+        return;
+      }
+      const ask = {
+        askId,
         origin: String(req.origin || ''),
         permission: String(req.permission || ''),
-      });
+      };
+      setPermQueue((q) => [...q, ask]);
     });
     return () => unsub?.();
   }, []);
@@ -417,7 +429,7 @@ export function useIpcEvents({
     blockedToday,
     setBlockedToday,
     permAsk,
-    setPermAsk,
+    dismissPermAsk,
     extInstallAsk,
     setExtInstallAsk,
     httpsWarn,

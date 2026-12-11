@@ -1517,3 +1517,44 @@ html.tab-dragging iframe {
 [data-reduce-motion='on'] .site-toast {
   animation: none;
 }
+
+/* ── Permission prompt under the address bar ── */
+.perm-pop {
+  position: fixed;
+  z-index: 9002;
+  width: 320px;
+  padding: 14px;
+  border-radius: calc(var(--menu-radius) + 4px);
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: var(--menu-blur);
+  -webkit-backdrop-filter: var(--menu-blur);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  outline: none;
+}
+.perm-pop-text {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.perm-pop-remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.perm-pop-remember input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.perm-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

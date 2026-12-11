@@ -305,8 +305,9 @@ app.whenReady().then(async () => {
   security.attachCsp(webRequestHub.sessionFacade(ses, 'csp'), false);
   security.attachPermissionHandlers(ses);
 
-  security.setPermissionAskHandler((req) => {
-    mainWindow?.webContents.send('shell:permission-ask', req);
+  security.setPermissionAskHandler((req, host) => {
+    const target = host && !host.isDestroyed() ? host : mainWindow?.webContents;
+    target?.send('shell:permission-ask', req);
   });
   extensions.setChangedListener(() => {
     for (const win of appWindows) {

@@ -1548,5 +1548,19 @@
     "cleared": "Wyczyszczono dane strony {{host}}",
     "clearFailed": "Nie udało się wyczyścić danych",
     "settings": "Ustawienia strony"
+  },
+  "permAsk": {
+    "camera": "{{host}} chce użyć kamery",
+    "microphone": "{{host}} chce użyć mikrofonu",
+    "camera+microphone": "{{host}} chce użyć kamery i mikrofonu",
+    "geolocation": "{{host}} chce znać Twoją lokalizację",
+    "notifications": "{{host}} chce wysyłać powiadomienia",
+    "clipboard": "{{host}} chce korzystać ze schowka",
+    "midi": "{{host}} chce korzystać z urządzeń MIDI",
+    "display-capture": "{{host}} chce udostępnić Twój ekran",
+    "other": "{{host}} prosi o dodatkowy dostęp",
+    "remember": "Zapamiętaj dla tej strony",
+    "allow": "Zezwól",
+    "deny": "Nie zezwalaj"
   }
 }

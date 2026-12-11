@@ -28,9 +28,9 @@ function isAllowedPartition(partition) {
 let permissionStore = new Map();
 const storePath = () => path.join(app.getPath('userData'), 'djxxr-permissions.json');
 
-/** @type {((req: object) => void) | null} */
+/** @type {((req: object, host: import('electron').WebContents | null) => void) | null} */
 let onPermissionAsk = null;
-/** @type {Map<string, { resolve: Function, timer: NodeJS.Timeout }>} */
+/** @type {Map<string, { settle: (allow: boolean) => void, origin: string, keys: string[], ses: import('electron').Session }>} */
 const pendingAsks = new Map();
 
 function loadPermissions() {
@@ -55,18 +55,25 @@ function setPermissionAskHandler(fn) {
   onPermissionAsk = fn;
 }
 
-function respondPermission(askId, allow, remember, origin, permission) {
+/** Answer from the prompt. Origin and permission come from the pending ask, not the caller. */
+function respondPermission(askId, allow, remember) {
   const p = pendingAsks.get(askId);
   if (!p) return { ok: false };
-  clearTimeout(p.timer);
-  pendingAsks.delete(askId);
-  if (remember && origin && permission) {
-    const cur = permissionStore.get(origin) || {};
-    cur[permission] = allow ? 'allow' : 'deny';
-    permissionStore.set(origin, cur);
-    savePermissions();
+  if (remember) {
+    for (const key of p.keys) setSitePermission(p.ses, p.origin, key, Boolean(allow));
+    // Queued asks for the same thing get the same remembered answer.
+    for (const other of [...pendingAsks.values()]) {
+      if (
+        other !== p &&
+        other.ses === p.ses &&
+        other.origin === p.origin &&
+        other.keys.join() === p.keys.join()
+      ) {
+        other.settle(Boolean(allow));
+      }
+    }
   }
-  p.resolve(Boolean(allow));
+  p.settle(Boolean(allow));
   return { ok: true };
 }
 
@@ -134,26 +141,50 @@ function mapPermission(perm) {
   return p || 'unknown';
 }
 
-function askUser(origin, permission, details) {
+/**
+ * Permission keys of a request: camera and microphone are separate decisions,
+ * even though Electron asks for both as "media".
+ */
+function permissionKeys(permission, details) {
+  if (permission === 'media' && Array.isArray(details?.mediaTypes)) {
+    const keys = [];
+    if (details.mediaTypes.includes('video')) keys.push('camera');
+    if (details.mediaTypes.includes('audio')) keys.push('microphone');
+    if (keys.length) return keys;
+  }
+  return [mapPermission(permission)];
+}
+
+/** Ask the window hosting the page. Closing, navigating away or 60 s of silence means "no". */
+function askUser(ses, wc, origin, keys) {
   return new Promise((resolve) => {
-    const askId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const timer = setTimeout(() => {
-      pendingAsks.delete(askId);
+    if (!onPermissionAsk) {
       resolve(false);
-    }, 60_000);
-    pendingAsks.set(askId, { resolve, timer });
-    if (onPermissionAsk) {
-      onPermissionAsk({
-        askId,
-        origin,
-        permission,
-        details: details || {},
-      });
-    } else {
-      clearTimeout(timer);
-      pendingAsks.delete(askId);
-      resolve(false);
+      return;
     }
+    const askId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const host = wc?.hostWebContents || null;
+    const onNavigate = (details) => {
+      if (details?.isMainFrame && !details.isSameDocument) settle(false);
+    };
+    const onDestroyed = () => settle(false);
+    const timer = setTimeout(() => settle(false), 60_000);
+    function settle(allow) {
+      if (!pendingAsks.delete(askId)) return;
+      clearTimeout(timer);
+      try {
+        wc?.removeListener('did-start-navigation', onNavigate);
+        wc?.removeListener('destroyed', onDestroyed);
+      } catch {
+        /* */
+      }
+      onPermissionAsk({ askId, cancel: true }, host);
+      resolve(allow);
+    }
+    pendingAsks.set(askId, { settle, origin, keys, ses });
+    wc?.on('did-start-navigation', onNavigate);
+    wc?.once('destroyed', onDestroyed);
+    onPermissionAsk({ askId, origin, permission: keys.join('+') }, host);
   });
 }
 
@@ -226,13 +257,13 @@ function attachPermissionHandlers(ses) {
         callback(true);
         return;
       }
-      const key = mapPermission(permission);
-      const saved = savedDecision(ses, origin, key);
-      if (saved === 'allow') {
+      const keys = permissionKeys(permission, details);
+      const saved = keys.map((key) => savedDecision(ses, origin, key));
+      if (saved.every((d) => d === 'allow')) {
         callback(true);
         return;
       }
-      if (saved === 'deny') {
+      if (saved.includes('deny')) {
         callback(false);
         return;
       }
@@ -244,21 +275,20 @@ function attachPermissionHandlers(ses) {
         'notifications',
         'clipboard',
         'display-capture',
-        'media',
+        'midi',
         'webauthn',
       ]);
-      if (!promptable.has(key) && key !== 'media') {
+      if (!keys.every((key) => promptable.has(key))) {
         callback(false);
         return;
       }
-      const allow = await askUser(origin, key, { permission, ...details });
-      callback(allow);
+      callback(await askUser(ses, webContents, origin, keys));
     } catch {
       callback(false);
     }
   });
 
-  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => {
+  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin, details) => {
     try {
       const origin = requestingOrigin || '';
       if (/^chrome-extension:/i.test(origin)) return true;
@@ -266,7 +296,7 @@ function attachPermissionHandlers(ses) {
       // Must allow check — Chromium denies WebAuthn before Request if check is false
       if (isWebAuthnPermission(permission)) return true;
       if (/^picture-in-picture$/i.test(String(permission || ''))) return true;
-      const key = mapPermission(permission);
+      const key = details?.mediaType === 'video' ? 'camera' : mapPermission(permission);
       const saved = savedDecision(ses, origin, key);
       if (saved === 'allow') return true;
       if (saved === 'deny') return false;

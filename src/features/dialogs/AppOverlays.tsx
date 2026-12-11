@@ -8,30 +8,10 @@ import { FindBar } from '../../components/FindBar';
 import { Switch } from '../../components/ui/Switch';
 import type { CertWarn, ExtInstallAsk, HttpsWarn, PermAsk } from '../../hooks/useIpcEvents';
 import { useT } from '../../i18n';
+import { PermissionPrompt } from './PermissionPrompt';
 import type { SaveOffer } from '../tabs';
 import { AboutDialog, ClearDataDialog, QrShareDialog } from './lazy';
 
-function permissionLabel(
-  permission: string,
-  t: ReturnType<typeof useT>,
-): string {
-  switch (permission) {
-    case 'microphone':
-      return t('dialogs.permissionMicrophone');
-    case 'camera':
-      return t('dialogs.permissionCamera');
-    case 'geolocation':
-      return t('dialogs.permissionGeolocation');
-    case 'notifications':
-      return t('dialogs.permissionNotifications');
-    case 'display-capture':
-      return t('dialogs.permissionDisplayCapture');
-    case 'webauthn':
-      return t('dialogs.permissionWebauthn');
-    default:
-      return permission;
-  }
-}
 
 export type AboutInfo = {
   appVersion: string;
@@ -257,11 +237,9 @@ export function HttpsWarnOverlay({
 
 export type StageOverlaysProps = {
   permAsk: PermAsk | null;
-  setPermAsk: Dispatch<SetStateAction<PermAsk | null>>;
+  dismissPermAsk: (askId: string) => void;
   extInstallAsk: ExtInstallAsk | null;
   setExtInstallAsk: Dispatch<SetStateAction<ExtInstallAsk | null>>;
-  permRemember: boolean;
-  setPermRemember: Dispatch<SetStateAction<boolean>>;
   saveOffer: SaveOffer | null;
   setSaveOffer: Dispatch<SetStateAction<SaveOffer | null>>;
   passwordsOfferSave: boolean;
@@ -272,11 +250,9 @@ export type StageOverlaysProps = {
 /** Permission ask + save-password prompts (after Tor banners in stage). */
 export function StageOverlays({
   permAsk,
-  setPermAsk,
+  dismissPermAsk,
   extInstallAsk,
   setExtInstallAsk,
-  permRemember,
-  setPermRemember,
   saveOffer,
   setSaveOffer,
   passwordsOfferSave,
@@ -318,56 +294,7 @@ export function StageOverlays({
           </div>
         </div>
       )}
-      {permAsk && (
-        <div className="perm-bar" role="alertdialog">
-          <span>
-            <strong>{permAsk.origin.replace(/^https:\/\//, '')}</strong> {t('dialogs.permissionWants')}{' '}
-            {permissionLabel(permAsk.permission, t)}
-          </span>
-          <label className="perm-remember">
-            <Switch
-              on={permRemember}
-              onChange={setPermRemember}
-              aria-label={t('dialogs.permissionRemember')}
-            />
-            {t('dialogs.permissionRemember')}
-          </label>
-          <div className="pw-save-actions">
-            <button
-              type="button"
-              className="sbtn"
-              onClick={() => {
-                void window.shell?.permissionsRespond?.(
-                  permAsk.askId,
-                  true,
-                  permRemember,
-                  permAsk.origin,
-                  permAsk.permission,
-                );
-                setPermAsk(null);
-              }}
-            >
-              {t('dialogs.permissionAllow')}
-            </button>
-            <button
-              type="button"
-              className="sbtn ghost"
-              onClick={() => {
-                void window.shell?.permissionsRespond?.(
-                  permAsk.askId,
-                  false,
-                  permRemember,
-                  permAsk.origin,
-                  permAsk.permission,
-                );
-                setPermAsk(null);
-              }}
-            >
-              {t('dialogs.permissionBlock')}
-            </button>
-          </div>
-        </div>
-      )}
+      <PermissionPrompt ask={permAsk} onDone={dismissPermAsk} />
       {saveOffer && passwordsOfferSave && !activeIsTor && (
         <div className="pw-save-bar" role="status">
           <KeyRound size={14} strokeWidth={1.75} />
