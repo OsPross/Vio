@@ -56,6 +56,7 @@ execFileSync(
   path.join(fw, 'csc.exe'),
   [
     '/nologo',
+    '/codepage:65001',
     '/target:winexe',
     '/optimize+',
     '/platform:anycpu',
@@ -73,6 +74,7 @@ execFileSync(
     res(path.join(root, 'build', 'icon.ico'), 'icon.ico'),
     res(nsis, 'payload.exe'),
     path.join(appDir, 'VioSetup.cs'),
+    path.join(appDir, 'Strings.cs'),
     config,
   ],
   { stdio: 'inherit' },

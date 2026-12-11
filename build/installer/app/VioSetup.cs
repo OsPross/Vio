@@ -50,18 +50,11 @@ namespace VioSetup
         double dotAngle;
         TimeSpan lastFrame;
 
-        static readonly string[] Tips =
-        {
-            "Kliknij kłódkę w pasku adresu, żeby zobaczyć uprawnienia strony",
-            "Ctrl+F szuka tekstu na stronie",
-            "Przeciągnij kartę poza okno, żeby otworzyć ją osobno",
-            "Mini odtwarzacz w pasku bocznym steruje muzyką z każdej karty",
-            "Prawy klik na karcie pozwala ją przypiąć albo wyciszyć",
-        };
+        readonly bool light = LightTheme();
 
         public SetupWindow()
         {
-            Title = "Instalator Vio";
+            Title = L.S("window");
             Width = 860;
             Height = 548;
             WindowStyle = WindowStyle.None;
@@ -74,6 +67,8 @@ namespace VioSetup
             using (var s = Res("icon.ico")) Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             using (var s = Res("Main.xaml")) root = (Grid)XamlReader.Load(s);
             Content = root;
+            if (light) ApplyLightTheme();
+            ApplyTexts();
 
             // Test hook: VIO_SETUP_DIR installs into another folder.
             var testDir = Environment.GetEnvironmentVariable("VIO_SETUP_DIR");
@@ -90,16 +85,16 @@ namespace VioSetup
                 orb.StreamSource = s;
                 orb.EndInit();
             }
-            El<Image>("Orb").Source = orb;
-            El<Image>("OrbGray").Source = Tint(orb, 1.0, 0.0);
-            El<TextBlock>("VersionText").Text = "wersja " + Config.Version;
+            // Light theme: the same planet, a bit more pastel.
+            var planet = light ? Tint(orb, 0.0, 0.25) : (BitmapSource)orb;
+            El<Image>("Orb").Source = planet;
+            El<Image>("OrbGray").Source = Tint(planet, 1.0, 0.0);
             El<TextBlock>("DirText").Text = installDir;
             if (isUpdate)
             {
-                El<TextBlock>("WelcomeTitle").Text = "Aktualizacja Vio";
-                El<TextBlock>("WelcomeText").Text =
-                    "Masz już Vio. Zainstaluję nową wersję, a zakładki, hasła i ustawienia zostaną na miejscu.";
-                El<Button>("InstallBtn").Content = "Zaktualizuj";
+                El<TextBlock>("WelcomeTitle").Text = L.S("update.title");
+                El<TextBlock>("WelcomeText").Text = L.S("update.text");
+                El<Button>("InstallBtn").Content = L.S("update.button");
                 El<FrameworkElement>("OptionsBtn").Visibility = Visibility.Collapsed;
             }
 
@@ -190,6 +185,101 @@ namespace VioSetup
             };
         }
 
+        // ── language and theme ───────────────────────────────────
+
+        void Say(string name, string key)
+        {
+            El<TextBlock>(name).Text = L.S(key);
+        }
+
+        void Label(string name, string key)
+        {
+            El<ContentControl>(name).Content = L.S(key);
+        }
+
+        void ApplyTexts()
+        {
+            El<TextBlock>("VersionText").Text = L.F("version", Config.Version);
+            El<Button>("MinBtn").ToolTip = L.S("minimize");
+            El<Button>("XBtn").ToolTip = L.S("close");
+            Say("WelcomeTitle", "welcome.title");
+            Say("WelcomeText", "welcome.text");
+            Say("Feature1", "feature.private");
+            Say("Feature2", "feature.tor");
+            Say("Feature3", "feature.block");
+            Say("FolderLabel", "options.folder");
+            Label("ChangeDir", "options.change");
+            Label("DesktopShortcut", "options.shortcut");
+            Label("LaunchAfter", "options.launch");
+            Say("RunningNote", "running");
+            Label("InstallBtn", "install");
+            Label("OptionsBtn", "options.show");
+            Say("ProgressTitle", "progress.install");
+            Say("StatusText", "progress.prepare");
+            Say("DoneTitle", "done.title");
+            Say("DoneText", "done.text");
+            Label("LaunchBtn", "done.launch");
+            Label("CloseBtn", "close");
+            Say("ErrorTitle", "error.title");
+            Label("RetryBtn", "error.retry");
+            Label("ErrorCloseBtn", "close");
+        }
+
+        static bool LightTheme()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    var value = key == null ? null : key.GetValue("AppsUseLightTheme");
+                    return value is int && (int)value == 1;
+                }
+            }
+            catch { return false; }
+        }
+
+        static Color Hex(string hex)
+        {
+            return (Color)ColorConverter.ConvertFromString(hex);
+        }
+
+        void Paint(string key, string hex)
+        {
+            root.Resources[key] = new SolidColorBrush(Hex(hex));
+        }
+
+        void ApplyLightTheme()
+        {
+            // Same composition on a warm light grey (Vio's "Paper" theme colours).
+            Paint("BgBrush", "#F3F3F7");
+            Paint("TextBrush", "#1C1C1E");
+            Paint("SoftBrush", "#3A3A42");
+            Paint("BodyBrush", "#6C6C74");
+            Paint("MutedBrush", "#8E8E96");
+            Paint("TitleBtnBrush", "#6C6C74");
+            Paint("HoverBrush", "#0F000000");
+            Paint("TrackBrush", "#14000000");
+            Paint("OffBrush", "#2E000000");
+            Paint("LinkBrush", "#5B4BD6");
+            Paint("WarnBrush", "#B45309");
+            Paint("EdgeBrush", "#14000000");
+
+            // Weaker glow and aurora, stars barely visible.
+            El<Rectangle>("Aurora1").Opacity = 0.35;
+            El<Rectangle>("Aurora2").Opacity = 0.35;
+            El<Canvas>("Particles").Opacity = 0.18;
+            var glow = (RadialGradientBrush)El<Ellipse>("Glow").Fill.Clone();
+            glow.GradientStops[0].Color = Hex("#558B5CF6");
+            glow.GradientStops[1].Color = Hex("#008B5CF6");
+            El<Ellipse>("Glow").Fill = glow;
+            var ring = (LinearGradientBrush)El<Ellipse>("Ring").Stroke.Clone();
+            ring.GradientStops[0].Color = Hex("#007C3AED");
+            ring.GradientStops[1].Color = Hex("#557C3AED");
+            ring.GradientStops[2].Color = Hex("#007C3AED");
+            El<Ellipse>("Ring").Stroke = ring;
+            El<Ellipse>("Dot").Fill = new SolidColorBrush(Hex("#8B7CF6"));
+        }
+
         // ── ambient animation ────────────────────────────────────
 
         void StartAmbient()
@@ -246,7 +336,9 @@ namespace VioSetup
                 {
                     Width = size,
                     Height = size,
-                    Fill = new SolidColorBrush(Color.FromArgb((byte)(70 + rng.Next(110)), 220, 210, 255)),
+                    Fill = new SolidColorBrush(light
+                        ? Color.FromArgb((byte)(70 + rng.Next(110)), 90, 70, 170)
+                        : Color.FromArgb((byte)(70 + rng.Next(110)), 220, 210, 255)),
                 };
                 Canvas.SetLeft(dot, rng.NextDouble() * w);
                 var move = new TranslateTransform();
@@ -398,7 +490,7 @@ namespace VioSetup
             bool open = opts.Visibility != Visibility.Visible;
             opts.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             features.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
-            El<Button>("OptionsBtn").Content = open ? "Ukryj opcje" : "Opcje instalacji";
+            El<Button>("OptionsBtn").Content = L.S(open ? "options.hide" : "options.show");
             var shown = open ? opts : features;
             if (!motion) return;
             shown.Opacity = 0;
@@ -412,7 +504,7 @@ namespace VioSetup
         {
             using (var dlg = new System.Windows.Forms.FolderBrowserDialog())
             {
-                dlg.Description = "Wybierz folder, w którym ma się znaleźć Vio";
+                dlg.Description = L.S("options.pick");
                 dlg.SelectedPath = Directory.Exists(installDir) ? installDir : System.IO.Path.GetDirectoryName(installDir);
                 if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
                 var chosen = dlg.SelectedPath;
@@ -478,8 +570,8 @@ namespace VioSetup
 
             installing = true;
             El<Button>("XBtn").IsEnabled = false;
-            El<TextBlock>("ProgressTitle").Text = isUpdate ? "Aktualizuję Vio" : "Instaluję Vio";
-            El<TextBlock>("StatusText").Text = "Przygotowuję pliki";
+            El<TextBlock>("ProgressTitle").Text = L.S(isUpdate ? "progress.update" : "progress.install");
+            El<TextBlock>("StatusText").Text = L.S("progress.prepare");
             shownProgress = 0;
             targetProgress = 0;
             UpdateBar();
@@ -507,7 +599,7 @@ namespace VioSetup
         void NextTip()
         {
             var status = El<TextBlock>("StatusText");
-            var text = Tips[tipIndex % Tips.Length];
+            var text = L.Tips[tipIndex % L.Tips.Length];
             tipIndex++;
             if (!motion) { status.Text = text; return; }
             var outAnim = new DoubleAnimation(0, Ms(180));
@@ -583,9 +675,9 @@ namespace VioSetup
                     exit = proc.ExitCode;
                 }
                 if (exit != 0)
-                    throw new Exception("Nie udało się wgrać plików Vio.");
+                    throw new Exception(L.S("error.files"));
                 if (!File.Exists(System.IO.Path.Combine(dir, "Vio.exe")))
-                    throw new Exception("Nie znaleziono Vio w wybranym folderze po instalacji.");
+                    throw new Exception(L.S("error.files"));
                 SetTarget(100);
                 Dispatcher.BeginInvoke(new Action(() => Finish(dir)));
             }
@@ -638,12 +730,12 @@ namespace VioSetup
                     if (File.Exists(lnk)) File.Delete(lnk);
                 }
                 catch { }
-                El<TextBlock>("DoneText").Text = "Vio znajdziesz w menu Start. Miłego przeglądania.";
+                El<TextBlock>("DoneText").Text = L.S("done.noshortcut");
             }
             if (isUpdate)
             {
-                El<TextBlock>("DoneTitle").Text = "Vio jest aktualne";
-                El<TextBlock>("DoneText").Text = "Nowa wersja jest zainstalowana. Wszystkie Twoje dane zostały na miejscu.";
+                El<TextBlock>("DoneTitle").Text = L.S("done.updated.title");
+                El<TextBlock>("DoneText").Text = L.S("done.updated.text");
             }
 
             // Let the bar reach 100% before switching.
@@ -659,7 +751,7 @@ namespace VioSetup
                     var go = new DispatcherTimer { Interval = TimeSpan.FromSeconds(motion ? 2.2 : 0.8) };
                     go.Tick += delegate { go.Stop(); Launch(); Close(); };
                     go.Start();
-                    El<Button>("LaunchBtn").Content = "Otwieram Vio…";
+                    El<Button>("LaunchBtn").Content = L.S("done.launching");
                     El<Button>("LaunchBtn").IsEnabled = false;
                     return;
                 }
@@ -694,7 +786,7 @@ namespace VioSetup
         {
             StopTimers();
             if (progressTimer != null) progressTimer.Stop();
-            El<TextBlock>("ErrorText").Text = message + " Spróbuj jeszcze raz. Jeśli to się powtarza, uruchom ponownie komputer.";
+            El<TextBlock>("ErrorText").Text = message + " " + L.S("error.hint");
             Dim();
             ShowPage(El<Grid>("PageError"));
         }

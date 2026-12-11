@@ -11,15 +11,29 @@
       <GradientStop Color="#6366F1" Offset="1" />
     </LinearGradientBrush>
 
+    <!-- Theme colours (dark by default; the light set is applied in code) -->
+    <SolidColorBrush x:Key="BgBrush" Color="#0A0A10" />
+    <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5" />
+    <SolidColorBrush x:Key="SoftBrush" Color="#D4D4D8" />
+    <SolidColorBrush x:Key="BodyBrush" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#71717A" />
+    <SolidColorBrush x:Key="TitleBtnBrush" Color="#8A8A99" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="OffBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="LinkBrush" Color="#C4B5FD" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#FCD34D" />
+    <SolidColorBrush x:Key="EdgeBrush" Color="#14FFFFFF" />
+
     <Style x:Key="Title" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
       <Setter Property="FontSize" Value="30" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#F4F4F5" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
       <Setter Property="FontSize" Value="14" />
-      <Setter Property="Foreground" Value="#A1A1AA" />
+      <Setter Property="Foreground" Value="{DynamicResource BodyBrush}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="LineHeight" Value="22" />
     </Style>
@@ -74,7 +88,7 @@
     </Style>
 
     <Style x:Key="Ghost" TargetType="Button">
-      <Setter Property="Foreground" Value="#A1A1AA" />
+      <Setter Property="Foreground" Value="{DynamicResource BodyBrush}" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -86,8 +100,8 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#14FFFFFF" />
-                <Setter Property="Foreground" Value="#F4F4F5" />
+                <Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -96,7 +110,7 @@
     </Style>
 
     <Style x:Key="Link" TargetType="Button">
-      <Setter Property="Foreground" Value="#C4B5FD" />
+      <Setter Property="Foreground" Value="{DynamicResource LinkBrush}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -108,7 +122,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#14FFFFFF" />
+                <Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -117,7 +131,7 @@
     </Style>
 
     <Style x:Key="TitleBtn" TargetType="Button">
-      <Setter Property="Foreground" Value="#8A8A99" />
+      <Setter Property="Foreground" Value="{DynamicResource TitleBtnBrush}" />
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
       <Setter Property="FontSize" Value="10" />
       <Setter Property="Width" Value="40" />
@@ -131,8 +145,8 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#1AFFFFFF" />
-                <Setter Property="Foreground" Value="#F4F4F5" />
+                <Setter TargetName="bg" Property="Background" Value="{DynamicResource HoverBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.3" />
@@ -144,7 +158,7 @@
     </Style>
 
     <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#D4D4D8" />
+      <Setter Property="Foreground" Value="{DynamicResource SoftBrush}" />
       <Setter Property="FontSize" Value="13.5" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Margin" Value="0,10,0,0" />
@@ -154,7 +168,7 @@
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" Background="Transparent">
               <Grid Width="36" Height="20" VerticalAlignment="Center">
-                <Border x:Name="track" CornerRadius="10" Background="#26FFFFFF" />
+                <Border x:Name="track" CornerRadius="10" Background="{DynamicResource OffBrush}" />
                 <Border x:Name="trackOn" CornerRadius="10" Background="{StaticResource AccentBrush}" Opacity="0" />
                 <Ellipse x:Name="knob" Width="14" Height="14" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
                   <Ellipse.RenderTransform>
@@ -199,7 +213,7 @@
   </Grid.Resources>
 
   <!-- Window body with soft shadow -->
-  <Border CornerRadius="20" Background="#0A0A10">
+  <Border CornerRadius="20" Background="{DynamicResource BgBrush}">
     <Border.Effect>
       <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.6" Color="#000000" />
     </Border.Effect>
@@ -288,8 +302,8 @@
           </Ellipse>
         </Grid>
         <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,40">
-          <TextBlock Text="Vio" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="40" FontWeight="SemiBold" Foreground="#F4F4F5" HorizontalAlignment="Center" />
-          <TextBlock x:Name="VersionText" FontSize="12" Foreground="#6B6B7B" HorizontalAlignment="Center" Margin="0,2,0,0" />
+          <TextBlock Text="Vio" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
+          <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
         </StackPanel>
       </Grid>
 
@@ -297,47 +311,45 @@
       <Grid Grid.Column="1" Margin="12,64,48,40">
         <Grid x:Name="PageWelcome">
           <StackPanel x:Name="WelcomeStack" VerticalAlignment="Center">
-            <TextBlock x:Name="WelcomeTitle" Style="{StaticResource Title}" Text="Witaj w Vio" />
-            <TextBlock x:Name="WelcomeText" Style="{StaticResource Body}" Margin="0,10,0,0"
-                       Text="Spokojna, prywatna przeglądarka. Instalacja zajmie mniej niż minutę." />
+            <TextBlock x:Name="WelcomeTitle" Style="{StaticResource Title}" />
+            <TextBlock x:Name="WelcomeText" Style="{StaticResource Body}" Margin="0,10,0,0" />
             <StackPanel x:Name="Features" Margin="0,22,0,0">
               <DockPanel Margin="0,0,0,10">
                 <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Tryb prywatny, który niczego nie zapisuje" Foreground="#D4D4D8" FontSize="13.5" />
+                <TextBlock x:Name="Feature1" Foreground="{DynamicResource SoftBrush}" FontSize="13.5" />
               </DockPanel>
               <DockPanel Margin="0,0,0,10">
                 <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Karty Tor jednym kliknięciem" Foreground="#D4D4D8" FontSize="13.5" />
+                <TextBlock x:Name="Feature2" Foreground="{DynamicResource SoftBrush}" FontSize="13.5" />
               </DockPanel>
               <DockPanel>
                 <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Blokowanie reklam i zaszyfrowany sejf haseł" Foreground="#D4D4D8" FontSize="13.5" />
+                <TextBlock x:Name="Feature3" Foreground="{DynamicResource SoftBrush}" FontSize="13.5" />
               </DockPanel>
             </StackPanel>
             <StackPanel x:Name="Options" Visibility="Collapsed" Margin="0,20,0,0">
-              <TextBlock Text="Folder instalacji" Foreground="#71717A" FontSize="12" />
+              <TextBlock x:Name="FolderLabel" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
               <DockPanel Margin="0,4,0,0">
-                <Button x:Name="ChangeDir" Style="{StaticResource Link}" DockPanel.Dock="Right" Content="Zmień" Margin="8,0,0,0" />
-                <TextBlock x:Name="DirText" Foreground="#D4D4D8" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button x:Name="ChangeDir" Style="{StaticResource Link}" DockPanel.Dock="Right" Margin="8,0,0,0" />
+                <TextBlock x:Name="DirText" Foreground="{DynamicResource SoftBrush}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
               </DockPanel>
-              <CheckBox x:Name="DesktopShortcut" IsChecked="True" Content="Skrót na pulpicie" Margin="0,14,0,0" />
-              <CheckBox x:Name="LaunchAfter" IsChecked="True" Content="Uruchom Vio po instalacji" />
+              <CheckBox x:Name="DesktopShortcut" IsChecked="True" Margin="0,14,0,0" />
+              <CheckBox x:Name="LaunchAfter" IsChecked="True" />
             </StackPanel>
-            <TextBlock x:Name="RunningNote" Visibility="Collapsed" Margin="0,18,0,0" Foreground="#FCD34D" FontSize="13" TextWrapping="Wrap"
-                       Text="Vio jest teraz otwarte. Zamknij je, a potem kliknij jeszcze raz." />
+            <TextBlock x:Name="RunningNote" Visibility="Collapsed" Margin="0,18,0,0" Foreground="{DynamicResource WarnBrush}" FontSize="13" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
-              <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Content="Zainstaluj" />
-              <Button x:Name="OptionsBtn" Style="{StaticResource Ghost}" Content="Opcje instalacji" Margin="8,0,0,0" />
+              <Button x:Name="InstallBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="OptionsBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
         </Grid>
 
         <Grid x:Name="PageProgress" Visibility="Collapsed">
           <StackPanel x:Name="ProgressStack" VerticalAlignment="Center">
-            <TextBlock x:Name="ProgressTitle" Style="{StaticResource Title}" FontSize="26" Text="Instaluję Vio" />
-            <TextBlock x:Name="PercentText" Text="0%" FontFamily="Segoe UI Variable Display Light, Segoe UI Light" FontSize="64" Foreground="#F4F4F5" Margin="0,14,0,0" />
+            <TextBlock x:Name="ProgressTitle" Style="{StaticResource Title}" FontSize="26" />
+            <TextBlock x:Name="PercentText" Text="0%" FontFamily="Segoe UI Variable Display Light, Segoe UI Light" FontSize="64" Foreground="{DynamicResource TextBrush}" Margin="0,14,0,0" />
             <Grid x:Name="Track" Height="6" Margin="0,10,0,0" ClipToBounds="True">
-              <Border CornerRadius="3" Background="#1AFFFFFF" />
+              <Border CornerRadius="3" Background="{DynamicResource TrackBrush}" />
               <Border x:Name="Fill" CornerRadius="3" Background="{StaticResource AccentBrush}" ClipToBounds="True" Opacity="0">
                 <Border.RenderTransform>
                   <TranslateTransform x:Name="FillMove" />
@@ -356,7 +368,7 @@
                 </Rectangle>
               </Border>
             </Grid>
-            <TextBlock x:Name="StatusText" Style="{StaticResource Body}" FontSize="13" Margin="0,18,0,0" Text="Przygotowuję pliki" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Body}" FontSize="13" Margin="0,18,0,0" />
           </StackPanel>
         </Grid>
 
@@ -365,26 +377,25 @@
             <Canvas x:Name="CheckArt" Width="80" Height="80" HorizontalAlignment="Left" Margin="0,0,0,18" RenderTransformOrigin="0.5,0.5">
               <Path x:Name="CheckCircle" StrokeThickness="3" Stroke="{StaticResource AccentBrush}"
                     Data="M 40,4 A 36,36 0 1 1 39.99,4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-              <Path x:Name="CheckMark" StrokeThickness="3.5" Stroke="#F4F4F5"
+              <Path x:Name="CheckMark" StrokeThickness="3.5" Stroke="{DynamicResource TextBrush}"
                     Data="M 25,41 L 35,51 L 56,30" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
             </Canvas>
-            <TextBlock x:Name="DoneTitle" Style="{StaticResource Title}" Text="Vio jest gotowe" />
-            <TextBlock x:Name="DoneText" Style="{StaticResource Body}" Margin="0,10,0,0"
-                       Text="Skrót czeka na pulpicie i w menu Start. Miłego przeglądania." />
+            <TextBlock x:Name="DoneTitle" Style="{StaticResource Title}" />
+            <TextBlock x:Name="DoneText" Style="{StaticResource Body}" Margin="0,10,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
-              <Button x:Name="LaunchBtn" Style="{StaticResource Primary}" Content="Uruchom Vio" />
-              <Button x:Name="CloseBtn" Style="{StaticResource Ghost}" Content="Zamknij" Margin="8,0,0,0" />
+              <Button x:Name="LaunchBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="CloseBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
         </Grid>
 
         <Grid x:Name="PageError" Visibility="Collapsed">
           <StackPanel x:Name="ErrorStack" VerticalAlignment="Center">
-            <TextBlock Style="{StaticResource Title}" Text="Coś poszło nie tak" />
+            <TextBlock x:Name="ErrorTitle" Style="{StaticResource Title}" />
             <TextBlock x:Name="ErrorText" Style="{StaticResource Body}" Margin="0,10,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
-              <Button x:Name="RetryBtn" Style="{StaticResource Primary}" Content="Spróbuj ponownie" />
-              <Button x:Name="ErrorCloseBtn" Style="{StaticResource Ghost}" Content="Zamknij" Margin="8,0,0,0" />
+              <Button x:Name="RetryBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="ErrorCloseBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
         </Grid>
@@ -394,11 +405,11 @@
     <!-- Title bar -->
     <Grid x:Name="DragBar" VerticalAlignment="Top" Height="48" Background="Transparent" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0">
-      <Button x:Name="MinBtn" Style="{StaticResource TitleBtn}" Content="&#xE921;" ToolTip="Minimalizuj" />
-      <Button x:Name="XBtn" Style="{StaticResource TitleBtn}" Content="&#xE8BB;" ToolTip="Zamknij" />
+      <Button x:Name="MinBtn" Style="{StaticResource TitleBtn}" Content="&#xE921;" />
+      <Button x:Name="XBtn" Style="{StaticResource TitleBtn}" Content="&#xE8BB;" />
     </StackPanel>
 
     <!-- Even hairline edge on all corners -->
-    <Border CornerRadius="20" BorderThickness="1" BorderBrush="#14FFFFFF" IsHitTestVisible="False" />
+    <Border CornerRadius="20" BorderThickness="1" BorderBrush="{DynamicResource EdgeBrush}" IsHitTestVisible="False" />
   </Grid>
 </Grid>
