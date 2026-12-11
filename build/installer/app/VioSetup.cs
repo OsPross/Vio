@@ -47,7 +47,8 @@ namespace VioSetup
         DispatcherTimer progressTimer;
         DispatcherTimer tipTimer;
         int tipIndex;
-        DateTime orbitStart = DateTime.Now;
+        double dotAngle;
+        TimeSpan lastFrame;
 
         static readonly string[] Tips =
         {
@@ -90,6 +91,7 @@ namespace VioSetup
                 orb.EndInit();
             }
             El<Image>("Orb").Source = orb;
+            El<Image>("OrbGray").Source = Tint(orb, 1.0, 0.0);
             El<TextBlock>("VersionText").Text = "wersja " + Config.Version;
             El<TextBlock>("DirText").Text = installDir;
             if (isUpdate)
@@ -106,6 +108,8 @@ namespace VioSetup
             Loaded += delegate
             {
                 ClipBody();
+                El<Grid>("Body").SizeChanged += delegate { ClipBody(); };
+                El<Grid>("Track").SizeChanged += delegate { ClipTrack(); };
                 StartAmbient();
                 EnterPage(currentPage, 0.25);
             };
@@ -139,6 +143,34 @@ namespace VioSetup
             body.Clip = new RectangleGeometry(new Rect(0, 0, body.ActualWidth, body.ActualHeight), 20, 20);
         }
 
+        void ClipTrack()
+        {
+            var track = El<Grid>("Track");
+            track.Clip = new RectangleGeometry(new Rect(0, 0, track.ActualWidth, track.ActualHeight), 3, 3);
+            UpdateBar();
+        }
+
+        // Copy of a bitmap pushed towards grey (gray) and towards white (white), alpha kept.
+        static BitmapSource Tint(BitmapSource src, double gray, double white)
+        {
+            var bgra = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
+            var px = new byte[stride * h];
+            bgra.CopyPixels(px, stride, 0);
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                double l = 0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2];
+                for (int c = 0; c < 3; c++)
+                {
+                    double v = px[i + c] + (l - px[i + c]) * gray;
+                    px[i + c] = (byte)(v + (255 - v) * white);
+                }
+            }
+            var result = BitmapSource.Create(w, h, src.DpiX, src.DpiY, PixelFormats.Bgra32, null, px, stride);
+            result.Freeze();
+            return result;
+        }
+
         void Wire()
         {
             El<UIElement>("DragBar").MouseLeftButtonDown += delegate { DragMove(); };
@@ -148,7 +180,7 @@ namespace VioSetup
             El<Button>("CloseBtn").Click += delegate { Close(); };
             El<Button>("ErrorCloseBtn").Click += delegate { Close(); };
             El<Button>("InstallBtn").Click += delegate { BeginInstall(); };
-            El<Button>("RetryBtn").Click += delegate { ShowPage(El<Grid>("PageWelcome")); };
+            El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>("PageWelcome")); };
             El<Button>("LaunchBtn").Click += delegate { Launch(); Close(); };
             El<Button>("OptionsBtn").Click += delegate { ToggleOptions(); };
             El<Button>("ChangeDir").Click += delegate { PickDir(); };
@@ -164,41 +196,21 @@ namespace VioSetup
         {
             if (!motion) { PlaceDot(0); return; }
 
-            // Orb floats; glow breathes.
-            var orb = El<Image>("Orb");
-            var lift = new TranslateTransform();
-            var pulse = new ScaleTransform(1, 1);
-            var group = new TransformGroup();
-            group.Children.Add(pulse);
-            group.Children.Add(lift);
-            orb.RenderTransform = group;
-            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-7, 7, Ms(3800))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
-
-            var glow = El<Ellipse>("Glow");
-            var glowScale = new ScaleTransform(1, 1);
-            glow.RenderTransform = glowScale;
-            var breathe = new DoubleAnimation(0.92, 1.1, Ms(4200))
+            // At rest the planet breathes very slowly (5 s cycle); nothing else pulses.
+            var breath = new ScaleTransform(1, 1);
+            El<Grid>("Planet").RenderTransform = breath;
+            var breathe = new DoubleAnimation(1.0, 1.02, Ms(2500))
             {
                 AutoReverse = true,
                 RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
             };
-            glowScale.BeginAnimation(ScaleTransform.ScaleXProperty, breathe);
-            glowScale.BeginAnimation(ScaleTransform.ScaleYProperty, breathe);
-            glow.BeginAnimation(OpacityProperty, new DoubleAnimation(0.55, 0.95, Ms(4200))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-            });
+            breath.BeginAnimation(ScaleTransform.ScaleXProperty, breathe);
+            breath.BeginAnimation(ScaleTransform.ScaleYProperty, breathe);
 
-            // Aurora drifts.
-            Drift(El<Rectangle>("Aurora1"), new Point(0.22, 0.4), new Point(0.34, 0.55), 9000);
-            Drift(El<Rectangle>("Aurora2"), new Point(0.85, 0.95), new Point(0.7, 0.8), 11000);
+            // Aurora drifts (transform only).
+            Drift(El<Rectangle>("Aurora1"), 40, 26, 9000);
+            Drift(El<Rectangle>("Aurora2"), -36, -22, 11000);
 
             // Shimmer on the progress bar.
             var shimmer = (TranslateTransform)root.FindName("ShimmerMove");
@@ -212,17 +224,15 @@ namespace VioSetup
             CompositionTarget.Rendering += OnFrame;
         }
 
-        void Drift(Rectangle rect, Point a, Point b, double ms)
+        void Drift(Rectangle rect, double dx, double dy, double ms)
         {
-            var brush = (RadialGradientBrush)rect.Fill;
-            var anim = new PointAnimation(a, b, Ms(ms))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            };
-            brush.BeginAnimation(RadialGradientBrush.CenterProperty, anim);
-            brush.BeginAnimation(RadialGradientBrush.GradientOriginProperty, anim);
+            var move = new TranslateTransform();
+            rect.RenderTransform = move;
+            var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, dx, Ms(ms))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, dy, Ms(ms))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
         }
 
         void SpawnParticles()
@@ -256,35 +266,79 @@ namespace VioSetup
                     EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
                 };
                 move.BeginAnimation(TranslateTransform.XProperty, sway);
-                var twinkle = new DoubleAnimation(0.2, 1, new Duration(TimeSpan.FromSeconds(1.5 + rng.NextDouble() * 2.5)))
-                {
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                };
-                dot.BeginAnimation(OpacityProperty, twinkle);
             }
         }
 
         void OnFrame(object sender, EventArgs e)
         {
-            PlaceDot((DateTime.Now - orbitStart).TotalSeconds);
+            var now = ((RenderingEventArgs)e).RenderingTime;
+            if (now == lastFrame) return;
+            double dt = lastFrame == TimeSpan.Zero ? 0 : (now - lastFrame).TotalSeconds;
+            lastFrame = now;
+            // The moon speeds up a little as the work progresses.
+            double boost = installing ? 0.6 * shownProgress / 100 : 0;
+            dotAngle += dt * (2 * Math.PI / 9.0) * (1 + boost);
+            PlaceDot(dotAngle);
         }
 
         // A small moon circles the orb on a tilted ellipse, passing behind it.
-        void PlaceDot(double seconds)
+        void PlaceDot(double t)
         {
             var dot = El<Ellipse>("Dot");
             var layer = El<Canvas>("DotLayer");
-            double t = seconds * (2 * Math.PI / 9.0);
+            var move = (TranslateTransform)dot.RenderTransform;
             double a = 145, b = 46, tilt = -16 * Math.PI / 180;
             double x = a * Math.Cos(t), y = b * Math.Sin(t);
-            double rx = x * Math.Cos(tilt) - y * Math.Sin(tilt);
-            double ry = x * Math.Sin(tilt) + y * Math.Cos(tilt);
-            Canvas.SetLeft(dot, 160 + rx - dot.Width / 2);
-            Canvas.SetTop(dot, 160 + ry - dot.Height / 2);
+            move.X = x * Math.Cos(tilt) - y * Math.Sin(tilt);
+            move.Y = x * Math.Sin(tilt) + y * Math.Cos(tilt);
             bool front = Math.Sin(t) > 0;
             Panel.SetZIndex(layer, front ? 3 : 1);
             dot.Opacity = front ? 1 : 0.45;
+        }
+
+        // ── planet states ────────────────────────────────────────
+
+        // The glow grows gently with the percentage.
+        void SetGlow(double p)
+        {
+            var host = El<Grid>("GlowHost");
+            host.BeginAnimation(OpacityProperty, null);
+            host.RenderTransform = new ScaleTransform(1 + 0.2 * p, 1 + 0.2 * p);
+            host.Opacity = 1;
+            El<Ellipse>("Glow").Opacity = 0.75 + 0.25 * p;
+        }
+
+        void Fade(UIElement element, double to, double ms)
+        {
+            if (!motion) { element.BeginAnimation(OpacityProperty, null); element.Opacity = to; return; }
+            element.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Ms(ms)) { EasingFunction = EaseOut() });
+        }
+
+        // Error: the planet dims and loses some colour. No red, no blinking.
+        void Dim()
+        {
+            Fade(El<Image>("OrbGray"), 0.75, 600);
+            Fade(El<Grid>("Planet"), 0.6, 600);
+            Fade(El<Grid>("GlowHost"), 0.25, 600);
+        }
+
+        void Restore()
+        {
+            Fade(El<Image>("OrbGray"), 0, 240);
+            Fade(El<Grid>("Planet"), 1, 240);
+            Fade(El<Grid>("GlowHost"), 1, 240);
+            SetGlow(0);
+        }
+
+        // One soft flash when the work is done.
+        void Flash()
+        {
+            if (!motion) return;
+            var anim = new DoubleAnimationUsingKeyFrames { Duration = Ms(400) };
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0.75, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
+            anim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(400))));
+            El<Ellipse>("Flash").BeginAnimation(OpacityProperty, anim);
         }
 
         // ── pages ────────────────────────────────────────────────
@@ -301,13 +355,13 @@ namespace VioSetup
                 next.Opacity = 1;
                 return;
             }
-            var fade = new DoubleAnimation(0, Ms(160));
+            var fade = new DoubleAnimation(0, Ms(120));
             fade.Completed += delegate { old.Visibility = Visibility.Collapsed; };
             old.BeginAnimation(OpacityProperty, fade);
             var shift = new TranslateTransform();
             old.RenderTransform = shift;
-            shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-18, Ms(160)));
-            EnterPage(next, 0.12);
+            shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-12, Ms(120)));
+            EnterPage(next, 0.08);
         }
 
         // Children of the page's panel slide in one after another.
@@ -323,12 +377,12 @@ namespace VioSetup
             foreach (UIElement child in panel.Children)
             {
                 if (child.Visibility != Visibility.Visible) continue;
-                var begin = TimeSpan.FromSeconds(delaySec + i * 0.06);
+                var begin = TimeSpan.FromSeconds(delaySec + i * 0.03);
                 child.Opacity = 0;
-                child.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(420)) { BeginTime = begin });
+                child.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(240)) { BeginTime = begin });
                 var move = new TranslateTransform(0, 14);
                 child.RenderTransform = move;
-                move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, Ms(520))
+                move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(14, 0, Ms(240))
                 {
                     BeginTime = begin,
                     EasingFunction = EaseOut(),
@@ -348,10 +402,10 @@ namespace VioSetup
             var shown = open ? opts : features;
             if (!motion) return;
             shown.Opacity = 0;
-            shown.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(260)));
+            shown.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(240)));
             var move = new TranslateTransform(0, 8);
             shown.RenderTransform = move;
-            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, Ms(320)) { EasingFunction = EaseOut() });
+            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, Ms(240)) { EasingFunction = EaseOut() });
         }
 
         void PickDir()
@@ -436,6 +490,7 @@ namespace VioSetup
             {
                 shownProgress += (targetProgress - shownProgress) * 0.08;
                 UpdateBar();
+                SetGlow(shownProgress / 100);
             };
             progressTimer.Start();
 
@@ -467,8 +522,11 @@ namespace VioSetup
         void UpdateBar()
         {
             var track = El<Grid>("Track");
+            var fill = El<Border>("Fill");
             double p = Math.Max(0, Math.Min(100, shownProgress));
-            El<Border>("Fill").Width = track.ActualWidth * p / 100;
+            // The full-width fill slides in from the left: transform only, no relayout.
+            ((TranslateTransform)fill.RenderTransform).X = -track.ActualWidth * (1 - p / 100);
+            fill.Opacity = track.ActualWidth > 0 && p > 0 ? 1 : 0;
             El<TextBlock>("PercentText").Text = ((int)Math.Round(p)) + "%";
         }
 
@@ -525,7 +583,7 @@ namespace VioSetup
                     exit = proc.ExitCode;
                 }
                 if (exit != 0)
-                    throw new Exception("Instalator zakończył się kodem " + exit + ".");
+                    throw new Exception("Nie udało się wgrać plików Vio.");
                 if (!File.Exists(System.IO.Path.Combine(dir, "Vio.exe")))
                     throw new Exception("Nie znaleziono Vio w wybranym folderze po instalacji.");
                 SetTarget(100);
@@ -612,70 +670,24 @@ namespace VioSetup
 
         void ShowDone()
         {
+            Flash();
             ShowPage(El<Grid>("PageDone"));
-            DrawCheck();
-            Celebrate();
+            ShowCheck();
         }
 
-        void DrawCheck()
+        // The check mark eases in right after the flash.
+        void ShowCheck()
         {
-            var circle = El<System.Windows.Shapes.Path>("CheckCircle");
+            var art = El<Canvas>("CheckArt");
+            if (!motion) return;
+            var scale = new ScaleTransform(0.8, 0.8);
+            art.RenderTransform = scale;
+            var grow = new DoubleAnimation(0.8, 1, Ms(240)) { BeginTime = TimeSpan.FromMilliseconds(220), EasingFunction = EaseOut() };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
             var mark = El<System.Windows.Shapes.Path>("CheckMark");
-            double c = 2 * Math.PI * 36 / circle.StrokeThickness;
-            double m = 48.0 / mark.StrokeThickness;
-            circle.StrokeDashArray = new DoubleCollection(new[] { c, c });
-            mark.StrokeDashArray = new DoubleCollection(new[] { m, m });
-            if (!motion) return;
-            circle.StrokeDashOffset = c;
-            mark.StrokeDashOffset = m;
-            circle.BeginAnimation(Shape.StrokeDashOffsetProperty, new DoubleAnimation(c, 0, Ms(700))
-            {
-                BeginTime = TimeSpan.FromMilliseconds(150),
-                EasingFunction = EaseOut(),
-            });
-            mark.BeginAnimation(Shape.StrokeDashOffsetProperty, new DoubleAnimation(m, 0, Ms(380))
-            {
-                BeginTime = TimeSpan.FromMilliseconds(720),
-                EasingFunction = EaseOut(),
-            });
-        }
-
-        // The orb swells once and throws a ring of light.
-        void Celebrate()
-        {
-            if (!motion) return;
-            var group = El<Image>("Orb").RenderTransform as TransformGroup;
-            if (group != null)
-            {
-                var scale = (ScaleTransform)group.Children[0];
-                var pop = new DoubleAnimation(1, 1.08, Ms(320))
-                {
-                    AutoReverse = true,
-                    EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.4 },
-                };
-                scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
-            }
-            var stage = El<Grid>("Stage");
-            var wave = new Ellipse
-            {
-                Width = 170,
-                Height = 170,
-                StrokeThickness = 2,
-                Stroke = new SolidColorBrush(Color.FromRgb(196, 181, 253)),
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                IsHitTestVisible = false,
-            };
-            Panel.SetZIndex(wave, 0);
-            var grow = new ScaleTransform(1, 1);
-            wave.RenderTransform = grow;
-            stage.Children.Add(wave);
-            var spread = new DoubleAnimation(1, 2.1, Ms(1100)) { EasingFunction = EaseOut() };
-            grow.BeginAnimation(ScaleTransform.ScaleXProperty, spread);
-            grow.BeginAnimation(ScaleTransform.ScaleYProperty, spread);
-            var vanish = new DoubleAnimation(0.9, 0, Ms(1100));
-            vanish.Completed += delegate { stage.Children.Remove(wave); };
-            wave.BeginAnimation(OpacityProperty, vanish);
+            mark.Opacity = 0;
+            mark.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(240)) { BeginTime = TimeSpan.FromMilliseconds(340) });
         }
 
         void Fail(string message)
@@ -683,6 +695,7 @@ namespace VioSetup
             StopTimers();
             if (progressTimer != null) progressTimer.Stop();
             El<TextBlock>("ErrorText").Text = message + " Spróbuj jeszcze raz. Jeśli to się powtarza, uruchom ponownie komputer.";
+            Dim();
             ShowPage(El<Grid>("PageError"));
         }
 
