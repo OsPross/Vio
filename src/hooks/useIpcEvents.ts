@@ -380,6 +380,10 @@ export function useIpcEvents({
       const text = typeof payload?.text === 'string' ? payload.text : '';
       const tor = Boolean(payload?.tor);
       const priv = Boolean(payload?.private);
+      if (action === 'open-private-window' && url) {
+        void window.shell?.newWindow?.({ boot: 'private', restoreTabs: [{ url }] });
+        return;
+      }
       if (action === 'open-window' && url) {
         if (tor) {
           const part = useStore.getState().tabs.find((t) => t.mode === 'tor')?.partition;

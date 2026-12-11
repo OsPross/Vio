@@ -277,6 +277,12 @@ contextBridge.exposeInMainWorld('shell', {
     ipcRenderer.on('shell:metrics', handler);
     return () => ipcRenderer.removeListener('shell:metrics', handler);
   },
+  onPageMenu: (cb) => {
+    const handler = (_e, menu) => cb(menu);
+    ipcRenderer.on('shell:page-menu', handler);
+    return () => ipcRenderer.removeListener('shell:page-menu', handler);
+  },
+  pageMenuRun: (token, path) => ipcRenderer.invoke('shell:page-menu-run', token, path),
   siteInfo: (webContentsId) => ipcRenderer.invoke('shell:site-info', webContentsId),
   siteSetPermission: (webContentsId, name, allow) =>
     ipcRenderer.invoke('shell:site-set-permission', webContentsId, name, allow),

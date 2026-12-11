@@ -2,6 +2,7 @@
 
 const C = require('./channels.cjs');
 const popups = require('../popups.cjs');
+const contextMenu = require('../context-menu.cjs');
 
 /**
  * Site panel (lock icon): per-tab info, permissions, clear site data.
@@ -24,6 +25,11 @@ function register(deps) {
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
     return { wc, origin: url.origin };
   }
+
+  ipcMain.handle(
+    C.PAGE_MENU_RUN,
+    wrapApp((event, token, path) => contextMenu.runPageMenuItem(event.sender, token, path)),
+  );
 
   ipcMain.handle(
     C.SITE_INFO,

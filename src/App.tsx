@@ -26,6 +26,7 @@ import { useAutomationBridge } from './hooks/useAutomationBridge';
 import { useUiSounds } from './hooks/useUiSounds';
 import { useT } from './i18n';
 import { ToastHost } from './components/ui/ToastHost';
+import { PageContextMenu } from './components/PageContextMenu';
 
 /** Heavy routes / dialogs — not needed for first paint */
 const SettingsPage = lazy(() =>
@@ -255,6 +256,7 @@ export function App() {
     <MotionConfig reducedMotion={motionOff ? 'always' : 'never'}>
       {node}
       <ToastHost />
+      <PageContextMenu />
       <ShellOverlays
         taskMgrOpen={taskMgrOpen}
         setTaskMgrOpen={setTaskMgrOpen}

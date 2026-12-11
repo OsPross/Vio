@@ -835,7 +835,9 @@
     "addToDictionary": "Dodaj do słownika",
     "pastePlainText": "Wklej jako zwykły tekst",
     "filterWebPage": "Strona WWW",
-    "filterAllFiles": "Wszystkie pliki"
+    "filterAllFiles": "Wszystkie pliki",
+    "openLinkTorTab": "Otwórz link w nowej karcie Tor",
+    "searchWith": "Szukaj w {{engine}}"
   },
   "internal": {
     "history": "Historia",

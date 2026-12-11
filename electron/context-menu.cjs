@@ -177,29 +177,31 @@ function showGuestContextMenu(wc, params, deps) {
   if (hasLink) {
     template.push(
       {
-        label: t('menu.openLinkNewTab'),
+        label: tor ? t('menu.openLinkTorTab') : t('menu.openLinkNewTab'),
         click: () => openSame(params.linkURL, { background: false }),
       },
       {
         label: t('menu.openLinkBackground'),
         click: () => openSame(params.linkURL, { background: true }),
       },
-      {
-        label: t('menu.openLinkNewWindow'),
-        click: () => deps.askRenderer('open-window', { url: params.linkURL, tor, private: priv }),
-      },
-      {
-        label: t('menu.openLinkPrivate'),
-        enabled: !tor && !priv,
-        click: () => deps.openUrl(params.linkURL, { private: true }),
-      },
-      {
+    );
+    // Tor never offers a way out to a non-Tor window.
+    if (!tor) {
+      if (!priv) {
+        template.push({
+          label: t('menu.openLinkPrivate'),
+          click: () => deps.askRenderer('open-private-window', { url: params.linkURL }),
+        });
+      }
+      template.push({
         label: t('menu.openLinkTor'),
-        enabled: !tor,
         click: () => deps.openUrl(params.linkURL, { tor: true }),
-      },
+      });
+    }
+    template.push(
       { type: 'separator' },
       {
+        id: 'vio:copy-link',
         label: t('menu.copyLinkAddress'),
         click: () => clipboard.writeText(params.linkURL),
       },
@@ -247,6 +249,7 @@ function showGuestContextMenu(wc, params, deps) {
         },
       },
       {
+        id: 'vio:copy-link',
         label: t('menu.copyImageAddress'),
         click: () => clipboard.writeText(imgUrl),
       },
@@ -350,6 +353,7 @@ function showGuestContextMenu(wc, params, deps) {
       accelerator: 'CmdOrCtrl+C',
     });
     template.push({
+      id: 'vio:search',
       label: t('menu.searchSelection', {
         q: `${selection.slice(0, 32)}${selection.length > 32 ? '…' : ''}`,
       }),
@@ -528,6 +532,21 @@ function showGuestContextMenu(wc, params, deps) {
 
   const menu = Menu.buildFromTemplate(template);
   const popupWin = win && !win.isDestroyed() ? win : undefined;
+  // Webview tabs get the Vio-styled menu drawn by the app; other guests stay native.
+  const host = wc.hostWebContents;
+  if (host && !host.isDestroyed()) {
+    menuSeq += 1;
+    pendingMenus.set(host.id, { token: menuSeq, menu, wc, win: popupWin });
+    ctxLog('page menu', { items: template.length, host: host.id });
+    host.send('shell:page-menu', {
+      token: menuSeq,
+      webContentsId: wc.id,
+      x: params.x,
+      y: params.y,
+      items: serializeItems(menu.items),
+    });
+    return;
+  }
   // Do NOT pass guest-relative x/y as window coordinates — menu lands off-screen.
   // Electron defaults to current cursor position when x/y omitted.
   ctxLog('Menu.popup', { items: template.length, winId: popupWin?.id });
@@ -538,9 +557,68 @@ function showGuestContextMenu(wc, params, deps) {
   }
 }
 
+/** Last menu shown per app window: clicks are run against these real MenuItems. */
+const pendingMenus = new Map();
+let menuSeq = 0;
+
+function serializeItems(items) {
+  return items.map((item, index) => {
+    let icon;
+    try {
+      if (item.icon && typeof item.icon.resize === 'function' && !item.icon.isEmpty()) {
+        icon = item.icon.resize({ width: 16, height: 16 }).toDataURL();
+      }
+    } catch {
+      /* */
+    }
+    return {
+      index,
+      type: item.type,
+      label: item.label || '',
+      enabled: item.enabled !== false,
+      visible: item.visible !== false,
+      checked: Boolean(item.checked),
+      accelerator: typeof item.accelerator === 'string' ? item.accelerator : '',
+      tag: String(item.id || '').startsWith('vio:') ? item.id.slice(4) : '',
+      icon,
+      items: item.submenu ? serializeItems(item.submenu.items) : undefined,
+    };
+  });
+}
+
+/**
+ * Run a click made in the app-drawn menu.
+ * @param {Electron.WebContents} sender app window that showed the menu
+ * @param {number} token
+ * @param {number[]} path item indexes (submenus nest)
+ */
+function runPageMenuItem(sender, token, path) {
+  const pending = pendingMenus.get(sender.id);
+  if (!pending || pending.token !== token || !Array.isArray(path)) return { ok: false };
+  let items = pending.menu.items;
+  let item = null;
+  for (const index of path) {
+    item = items?.[index];
+    if (!item) return { ok: false };
+    items = item.submenu?.items;
+  }
+  const { wc, win } = pending;
+  if (!item || item.enabled === false || wc.isDestroyed()) return { ok: false };
+  pendingMenus.delete(sender.id);
+  try {
+    wc.focus();
+    item.click({}, win, wc);
+  } catch (err) {
+    console.error('[ctx-menu] run', err);
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
 module.exports = {
   attachContextMenu,
   attachChromeEditMenu,
   showGuestContextMenu,
+  runPageMenuItem,
   hostWindowForGuest,
 };

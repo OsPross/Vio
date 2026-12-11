@@ -137,6 +137,8 @@ export const IpcChannels = {
   PERF_MEMORY: 'shell:perf-memory',
   PERMISSION_ASK: 'shell:permission-ask',
   SITE_INFO: 'shell:site-info',
+  PAGE_MENU: 'shell:page-menu',
+  PAGE_MENU_RUN: 'shell:page-menu-run',
   SITE_SET_PERMISSION: 'shell:site-set-permission',
   SITE_CLEAR_DATA: 'shell:site-clear-data',
   PERMISSIONS_LIST: 'shell:permissions-list',

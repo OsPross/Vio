@@ -25,6 +25,27 @@ type PwPublicEntry = {
 };
 
 /** Tab handed between windows (tear-off). */
+type PageMenuItem = {
+  index: number;
+  type: string;
+  label: string;
+  enabled: boolean;
+  visible: boolean;
+  checked: boolean;
+  accelerator: string;
+  tag: string;
+  icon?: string;
+  items?: PageMenuItem[];
+};
+
+type PageMenu = {
+  token: number;
+  webContentsId: number;
+  x: number;
+  y: number;
+  items: PageMenuItem[];
+};
+
 type DetachedTab = {
   url: string;
   title?: string;
@@ -470,6 +491,8 @@ declare global {
       onBrowserNav: (cb: (payload: { dir?: string; source?: string; handled?: boolean }) => void) => () => void;
       onPasswordsLocked: (cb: () => void) => () => void;
       onMetrics: (cb: (payload: Record<string, unknown>) => void) => () => void;
+      onPageMenu: (cb: (menu: PageMenu) => void) => () => void;
+      pageMenuRun: (token: number, path: number[]) => Promise<{ ok: boolean }>;
       siteInfo: (webContentsId: number) => Promise<{
         origin: string;
         blocked: number;

@@ -1679,3 +1679,28 @@ html.tab-dragging iframe {
   opacity: 0.4;
   cursor: default;
 }
+
+/* ── Page context menu (shares .tab-ctx-menu look) ── */
+#root .page-ctx-menu {
+  max-width: 320px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  outline: none;
+  gap: 0;
+}
+#root .page-ctx-menu .page-ctx-entry {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+#root .page-ctx-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#root .page-ctx-sub {
+  padding-left: 12px;
+}
