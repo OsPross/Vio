@@ -4,7 +4,9 @@
  * (part of Windows).
  * - Run directly after `npm run electron:build`: builds release/Vio-Installer-<version>.exe
  *   with the electron-builder NSIS installer embedded.
- * - Used by after-pack-uninstaller.cjs without a payload: builds the uninstall window.
+ * - With --web: builds release/Vio-Setup-Web.exe, which downloads the newest release from
+ *   GitHub (WEB_REPO) and verifies its hash. Needs no electron build.
+ * - Used by after-pack-uninstaller.cjs: builds the uninstall window.
  */
 const fs = require('fs');
 const os = require('os');
@@ -16,6 +18,8 @@ const root = path.join(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
 const version = pkg.version;
 const appDir = path.join(root, 'build', 'installer', 'app');
+// Public GitHub repo the web installer downloads from (Releases with latest.yml or a *sha256* file).
+const WEB_REPO = 'OsPross/vio-releases';
 
 function dirSize(dir) {
   let sum = 0;
@@ -26,7 +30,7 @@ function dirSize(dir) {
   return sum;
 }
 
-function compile({ out, payload, totalBytes = 0 }) {
+function compile({ out, mode, payload, totalBytes = 0 }) {
   // Same GUID electron-builder uses for the registry keys (NsisTarget.js).
   const guid = UUID.v5(pkg.build.appId, UUID.parse('50e065bc-3134-11e6-9bab-38c9862bdaf3'));
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vio-csc-'));
@@ -37,6 +41,8 @@ function compile({ out, payload, totalBytes = 0 }) {
   public const string Version = "${version}";
   public const string Guid = "${guid}";
   public const long TotalBytes = ${totalBytes}L;
+  public const string Mode = "${mode}";
+  public const string Repo = "${WEB_REPO}";
 } }\n`,
   );
 
@@ -61,6 +67,7 @@ function compile({ out, payload, totalBytes = 0 }) {
         `/reference:${path.join(fw, 'System.Xaml.dll')}`,
         `/reference:${path.join(fw, 'System.Xml.dll')}`,
         `/reference:${path.join(fw, 'System.Windows.Forms.dll')}`,
+        `/reference:${path.join(fw, 'System.Web.Extensions.dll')}`,
         res(path.join(appDir, 'Main.xaml'), 'Main.xaml'),
         res(path.join(root, 'build', 'vio-512.png'), 'orb.png'),
         res(path.join(root, 'build', 'icon.ico'), 'icon.ico'),
@@ -68,6 +75,7 @@ function compile({ out, payload, totalBytes = 0 }) {
         ...(payload ? [res(payload, 'payload.exe')] : []),
         path.join(appDir, 'VioSetup.cs'),
         path.join(appDir, 'Strings.cs'),
+        path.join(appDir, 'WebRelease.cs'),
         config,
       ],
       { stdio: 'inherit' },
@@ -81,6 +89,13 @@ module.exports = { compile };
 
 if (require.main === module) {
   const release = path.join(root, 'release');
+  fs.mkdirSync(release, { recursive: true });
+  if (process.argv.includes('--web')) {
+    const out = path.join(release, 'Vio-Setup-Web.exe');
+    compile({ out, mode: 'web' });
+    console.log(`Built ${path.relative(root, out)} (${(fs.statSync(out).size / 1048576).toFixed(1)} MB)`);
+    return;
+  }
   const nsis = path.join(release, `Vio-Setup-${version}.exe`);
   const unpacked = path.join(release, 'win-unpacked');
   for (const p of [nsis, unpacked]) {
@@ -90,6 +105,6 @@ if (require.main === module) {
     }
   }
   const out = path.join(release, `Vio-Installer-${version}.exe`);
-  compile({ out, payload: nsis, totalBytes: dirSize(unpacked) });
+  compile({ out, mode: 'full', payload: nsis, totalBytes: dirSize(unpacked) });
   console.log(`Built ${path.relative(root, out)} (${(fs.statSync(out).size / 1048576).toFixed(1)} MB)`);
 }

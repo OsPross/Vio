@@ -44,8 +44,8 @@ namespace VioSetup
                 else if (a.Equals("/S", StringComparison.OrdinalIgnoreCase)) silent = true;
                 else if (a.StartsWith("/dir=", StringComparison.OrdinalIgnoreCase)) dir = a.Substring(5);
             }
-            // The build without the embedded installer is the uninstaller.
-            if (Assembly.GetExecutingAssembly().GetManifestResourceInfo("payload.exe") == null) uninstall = true;
+            // One code base, three builds: full installer, web installer, uninstaller.
+            if (Config.Mode == "uninstall") uninstall = true;
             else if (!uninstall) dir = TargetFromCommandLine();
             // "/S": install without any window. Vio is never started afterwards.
             if (silent && !uninstall) return SetupWindow.RunSilent(dir);
@@ -79,6 +79,17 @@ namespace VioSetup
             }
         }
 
+        static bool Web
+        {
+            get { return Config.Mode == "web"; }
+        }
+
+        // NSIS gets only /S and /D. Without "--force-run" it never starts Vio afterwards.
+        static string PayloadArgs(string dir)
+        {
+            return dir == null ? "/S" : "/S /D=" + dir;
+        }
+
         public static int RunSilent(string dir)
         {
             string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vio-setup-" + Guid.NewGuid().ToString("N"));
@@ -86,10 +97,9 @@ namespace VioSetup
             {
                 Directory.CreateDirectory(tempDir);
                 var payload = System.IO.Path.Combine(tempDir, "Vio-Setup.exe");
-                ExtractPayload(payload, null);
-                // No "--force-run": NSIS does not start the app after a silent install.
-                var args = dir == null ? "/S" : "/S /D=" + dir;
-                using (var proc = Process.Start(new ProcessStartInfo(payload, args) { UseShellExecute = false }))
+                if (Web) WebRelease.Download(WebRelease.Latest(), payload, null);
+                else ExtractPayload(payload, null);
+                using (var proc = Process.Start(new ProcessStartInfo(payload, PayloadArgs(dir)) { UseShellExecute = false }))
                 {
                     proc.WaitForExit();
                     return proc.ExitCode;
@@ -114,6 +124,10 @@ namespace VioSetup
         bool wantLaunch, wantShortcut, wantDefault;
         // The only gate for starting Vio: the toggle (frozen above) or the "Open Vio" button.
         bool launchAllowed;
+        // Web installer: what GitHub offers (null until known) and its version.
+        Release release;
+        string targetVersion = Web ? null : Config.Version;
+        bool latestInstalled;
         Grid currentPage;
         bool installing;
         double shownProgress;
@@ -250,8 +264,8 @@ namespace VioSetup
             El<Button>("ErrorCloseBtn").Click += delegate { Close(); };
             El<Button>("InstallBtn").Click += delegate
             {
-                repair = false;
-                if (isUpdate && !VioRunning() && ShowNews()) return;
+                repair = latestInstalled;
+                if (isUpdate && !repair && !VioRunning() && ShowNews()) return;
                 BeginInstall();
             };
             El<Button>("NextBtn").Click += delegate { BeginInstall(); };
@@ -280,7 +294,12 @@ namespace VioSetup
                         if (other != chip) other.IsChecked = false;
                 };
             }
-            El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>(removing ? "PageUninstall" : "PageWelcome")); };
+            El<Button>("RetryBtn").Click += delegate
+            {
+                Restore();
+                ShowPage(El<Grid>(removing ? "PageUninstall" : "PageWelcome"));
+                if (Web && isUpdate && !removing && release == null) ShowInstalledChoices();
+            };
             El<Button>("LaunchBtn").Click += delegate { launchAllowed = true; Launch(); Close(); };
             El<Button>("OptionsBtn").Click += delegate { ToggleOptions(); };
             El<Button>("ChangeDir").Click += delegate { PickDir(); };
@@ -304,7 +323,7 @@ namespace VioSetup
 
         void ApplyTexts()
         {
-            El<TextBlock>("VersionText").Text = L.F("version", Config.Version);
+            El<TextBlock>("VersionText").Text = targetVersion == null ? L.S("version.latest") : L.F("version", targetVersion);
             El<Button>("MinBtn").ToolTip = L.S("minimize");
             El<Button>("XBtn").ToolTip = L.S("close");
             Say("WelcomeTitle", "welcome.title");
@@ -408,9 +427,6 @@ namespace VioSetup
         {
             var installed = InstalledVersion();
             El<TextBlock>("WelcomeTitle").Text = L.S("installed.title");
-            El<TextBlock>("WelcomeText").Text = installed == Config.Version
-                ? L.F("installed.same", installed)
-                : L.F("installed.newer", installed, Config.Version);
             El<TextBlock>("InstalledNote").Text = L.S("installed.note");
             El<TextBlock>("InstalledNote").Visibility = Visibility.Visible;
             El<FrameworkElement>("Features").Visibility = Visibility.Collapsed;
@@ -420,6 +436,53 @@ namespace VioSetup
             El<Button>("UninstallBtn").Content = L.S("uninstall.button");
             El<Button>("UninstallBtn").Visibility = Visibility.Visible;
             El<FrameworkElement>("OptionsBtn").Visibility = Visibility.Collapsed;
+
+            if (targetVersion == null)
+            {
+                // Web installer: ask GitHub which version is the newest first.
+                El<TextBlock>("WelcomeText").Text = L.S("web.checking");
+                El<Button>("InstallBtn").IsEnabled = false;
+                El<Button>("RepairBtn").IsEnabled = false;
+                var thread = new Thread(() =>
+                {
+                    try
+                    {
+                        var rel = WebRelease.Latest();
+                        Dispatcher.BeginInvoke(new Action(() => { UseRelease(rel); ShowInstalledChoices(); }));
+                    }
+                    catch (Exception ex)
+                    {
+                        var msg = ex is SetupError ? ex.Message : L.S("web.server");
+                        Dispatcher.BeginInvoke(new Action(() => Fail(msg, false)));
+                    }
+                }) { IsBackground = true };
+                thread.Start();
+                return;
+            }
+
+            El<Button>("InstallBtn").IsEnabled = true;
+            El<Button>("RepairBtn").IsEnabled = true;
+            latestInstalled = Web && installed == targetVersion;
+            if (latestInstalled)
+            {
+                // Newest already here: the main button repairs, nothing else to download.
+                El<TextBlock>("WelcomeTitle").Text = L.S("web.latest.title");
+                El<TextBlock>("WelcomeText").Text = L.F("web.latest.text", installed);
+                El<TextBlock>("InstalledNote").Visibility = Visibility.Collapsed;
+                El<Button>("InstallBtn").Content = L.S("repair.button");
+                El<Button>("RepairBtn").Visibility = Visibility.Collapsed;
+                return;
+            }
+            El<TextBlock>("WelcomeText").Text = installed == targetVersion
+                ? L.F("installed.same", installed)
+                : L.F(Web ? "web.newer" : "installed.newer", installed, targetVersion);
+        }
+
+        void UseRelease(Release rel)
+        {
+            release = rel;
+            targetVersion = rel.Version;
+            El<TextBlock>("VersionText").Text = L.F("version", targetVersion);
         }
 
         static string InstalledVersion()
@@ -437,11 +500,11 @@ namespace VioSetup
         }
 
         // Points for this version from CHANGELOG.md (at most four), in the Windows language.
-        static List<string> NewsItems()
+        List<string> NewsItems()
         {
             var items = new List<string>();
             var stream = Res("changelog.md");
-            if (stream == null) return items;
+            if (stream == null) return release != null ? release.Notes : items;
             using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8))
             {
                 bool inVersion = false, inLanguage = false;
@@ -449,11 +512,12 @@ namespace VioSetup
                 while ((line = reader.ReadLine()) != null)
                 {
                     line = line.Trim();
-                    if (line.StartsWith("## ")) inVersion = line.Substring(3).Trim() == Config.Version;
+                    if (line.StartsWith("## ")) inVersion = line.Substring(3).Trim() == targetVersion;
                     else if (line.StartsWith("### ")) inLanguage = line.Substring(4).Trim() == (L.Pl ? "PL" : "EN");
                     else if (inVersion && inLanguage && line.StartsWith("- ") && items.Count < 4) items.Add(line.Substring(2));
                 }
             }
+            if (items.Count == 0 && release != null) return release.Notes;
             return items;
         }
 
@@ -462,7 +526,7 @@ namespace VioSetup
         {
             var items = NewsItems();
             if (items.Count == 0) return false;
-            El<TextBlock>("NewsTitle").Text = L.F("news.title", Config.Version);
+            El<TextBlock>("NewsTitle").Text = L.F("news.title", targetVersion);
             El<Button>("NextBtn").Content = L.S("news.next");
             var list = El<Panel>("NewsList");
             list.Children.Clear();
@@ -523,7 +587,7 @@ namespace VioSetup
                         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vio-feedback");
                     Directory.CreateDirectory(folder);
                     File.AppendAllText(System.IO.Path.Combine(folder, "uninstall.txt"),
-                        DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + Config.Version + "\t" + chip.Content + Environment.NewLine);
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + InstalledVersion() + "\t" + chip.Content + Environment.NewLine);
                 }
             }
             catch { }
@@ -919,14 +983,84 @@ namespace VioSetup
             removing = false;
             StartProgress();
 
-            tipIndex = 0;
-            tipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.6) };
-            tipTimer.Tick += delegate { NextTip(); };
-            tipTimer.Start();
+            if (Web)
+            {
+                El<TextBlock>("ProgressTitle").Text = L.S("web.download");
+                El<TextBlock>("StatusText").Text = L.S("web.progress.start");
+            }
+            else StartTips();
 
             var dir = installDir;
             var thread = new Thread(() => RunInstall(dir)) { IsBackground = true };
             thread.Start();
+        }
+
+        void StartTips()
+        {
+            tipIndex = 0;
+            if (tipTimer != null) tipTimer.Stop();
+            tipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.6) };
+            tipTimer.Tick += delegate { NextTip(); };
+            tipTimer.Start();
+        }
+
+        // Web installer: download finished and verified, now the same install as the full one.
+        void BeginInstallPhase()
+        {
+            targetProgress = 0;
+            shownProgress = 0;
+            UpdateBar();
+            El<TextBlock>("ProgressTitle").Text = L.S(repair ? "progress.repair" : isUpdate ? "progress.update" : "progress.install");
+            El<TextBlock>("StatusText").Text = L.S("progress.prepare");
+            StartTips();
+        }
+
+        static string Mb(long bytes)
+        {
+            return (bytes / 1048576.0).ToString(bytes < 10 * 1048576L ? "0.0" : "0");
+        }
+
+        string DownloadStatus(long done, long total, double bytesPerSec)
+        {
+            string left = "…";
+            if (bytesPerSec > 1 && total > done)
+            {
+                double secs = (total - done) / bytesPerSec;
+                left = secs < 60 ? L.F("web.seconds", Math.Max(1, (int)Math.Ceiling(secs))) : L.F("web.minutes", (int)Math.Ceiling(secs / 60));
+            }
+            return L.F("web.progress", Mb(done), Mb(Math.Max(total, done)), (bytesPerSec / 1048576.0).ToString("0.0"), left);
+        }
+
+        // Downloads the newest release into tempDir (bar 0–100%, speed and time left), verified.
+        string DownloadRelease(string tempDir)
+        {
+            var rel = release ?? WebRelease.Latest();
+            Dispatcher.BeginInvoke(new Action(() => UseRelease(rel)));
+            var file = System.IO.Path.Combine(tempDir, "Vio-Setup.exe");
+            var lastUi = DateTime.MinValue;
+            var lastTime = DateTime.UtcNow;
+            long lastBytes = 0;
+            double speed = 0;
+            WebRelease.Download(rel, file, (done, total) =>
+            {
+                var now = DateTime.UtcNow;
+                double dt = (now - lastTime).TotalSeconds;
+                if (dt >= 0.5)
+                {
+                    double sample = (done - lastBytes) / dt;
+                    speed = speed == 0 ? sample : speed * 0.7 + sample * 0.3;
+                    lastTime = now;
+                    lastBytes = done;
+                }
+                if ((now - lastUi).TotalMilliseconds < 200 && done != total) return;
+                lastUi = now;
+                if (total > 0) SetTarget(100.0 * done / total);
+                var text = DownloadStatus(done, total, speed);
+                Dispatcher.BeginInvoke(new Action(() => El<TextBlock>("StatusText").Text = text));
+            });
+            // FIFO with the progress updates above, so the reset is not overtaken.
+            Dispatcher.Invoke(new Action(BeginInstallPhase), DispatcherPriority.Normal);
+            return file;
         }
 
         void NextTip()
@@ -971,12 +1105,15 @@ namespace VioSetup
                 Directory.CreateDirectory(tempDir);
                 string payload = System.IO.Path.Combine(tempDir, "Vio-Setup.exe");
 
-                // 1. Unpack the embedded installer (0–8%).
-                ExtractPayload(payload, part => SetTarget(8 * part));
+                // 1. Web: download and verify first. Full: unpack the embedded installer (0–8%).
+                if (Web) payload = DownloadRelease(tempDir);
+                else ExtractPayload(payload, part => SetTarget(8 * part));
+                // Expected size on disk; the web build estimates it from the download.
+                long expected = !Web && Config.TotalBytes > 0 ? Config.TotalBytes : Math.Max(1, new FileInfo(payload).Length * 4);
 
                 // 2. Run it silently; progress = bytes written into the install folder (8–98%).
                 var started = DateTime.UtcNow.AddSeconds(-2);
-                var psi = new ProcessStartInfo(payload, "/S /D=" + dir)
+                var psi = new ProcessStartInfo(payload, PayloadArgs(dir))
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true,
@@ -987,7 +1124,7 @@ namespace VioSetup
                     while (!proc.WaitForExit(250))
                     {
                         long written = WrittenSince(dir, started);
-                        double bytes = Math.Min(1.0, (double)written / Config.TotalBytes);
+                        double bytes = Math.Min(1.0, (double)written / expected);
                         // NSIS unpacks its archive before copying anything: ease forward by time meanwhile.
                         double secs = (DateTime.UtcNow - started).TotalSeconds;
                         double byTime = 1 - Math.Exp(-secs / 12.0);
@@ -1004,11 +1141,18 @@ namespace VioSetup
             }
             catch (Exception ex)
             {
-                var msg = ex.Message;
-                Dispatcher.BeginInvoke(new Action(() => Fail(msg)));
+                // Web errors are one plain sentence already; ask GitHub again on retry.
+                bool plain = ex is SetupError;
+                var msg = plain || !Web ? ex.Message : L.S("web.server");
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (Web) release = null;
+                    Fail(msg, !plain && !Web);
+                }));
             }
             finally
             {
+                // The downloaded or unpacked installer never stays behind.
                 try { Directory.Delete(tempDir, true); } catch { }
             }
         }
@@ -1113,11 +1257,11 @@ namespace VioSetup
             mark.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(240)) { BeginTime = TimeSpan.FromMilliseconds(340) });
         }
 
-        void Fail(string message)
+        void Fail(string message, bool hint = true)
         {
             StopTimers();
             if (progressTimer != null) progressTimer.Stop();
-            El<TextBlock>("ErrorText").Text = message + " " + L.S("error.hint");
+            El<TextBlock>("ErrorText").Text = hint ? message + " " + L.S("error.hint") : message;
             Dim();
             ShowPage(El<Grid>("PageError"));
         }

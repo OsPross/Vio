@@ -32,6 +32,20 @@ npm run electron:build
 
 Installer trafia do `release/`.
 
+### Własne instalatory (Windows)
+
+Oba mają ten sam wygląd i ekrany (kod w `build/installer/app/`). Kompiluje je `csc.exe` z .NET Framework, który jest w Windows, więc nie trzeba instalować żadnego SDK.
+
+```bash
+# Pełny instalator, wszystko w środku (~120 MB) → release/Vio-Installer-<wersja>.exe
+npm run electron:build:custom
+
+# Instalator internetowy (kilka MB) → release/Vio-Setup-Web.exe
+npm run electron:build:web
+```
+
+Instalator internetowy pobiera najnowsze wydanie z GitHub Releases (repo ustawione w `WEB_REPO` w `scripts/build-custom-installer.cjs`). Instaluje dopiero wtedy, gdy plik zgadza się z sumą z wydania: `latest.yml` (SHA-512) albo pliku z `sha256` w nazwie. Wydanie musi zawierać `Vio-Setup-<wersja>.exe` i jeden z tych plików. Tryb cichy: `/S`, opcjonalnie `/D=ścieżka` na końcu.
+
 Wydanie z `latest.yml` (aktualizacje):
 
 ```bash
