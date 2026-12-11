@@ -24,11 +24,24 @@ namespace VioSetup
     public static class Program
     {
         [STAThread]
-        public static int Main()
+        public static int Main(string[] args)
         {
+            bool uninstall = false, silent = false;
+            string dir = null;
+            foreach (var a in args)
+            {
+                if (a.Equals("/uninstall", StringComparison.OrdinalIgnoreCase)) uninstall = true;
+                else if (a.Equals("/S", StringComparison.OrdinalIgnoreCase)) silent = true;
+                else if (a.StartsWith("/dir=", StringComparison.OrdinalIgnoreCase)) dir = a.Substring(5);
+            }
+            // The build without the embedded installer is the uninstaller.
+            if (Assembly.GetExecutingAssembly().GetManifestResourceInfo("payload.exe") == null) uninstall = true;
+            // Never keep a handle on the folder that is about to be removed.
+            Environment.CurrentDirectory = System.IO.Path.GetTempPath();
+
             var app = new Application();
             app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            var win = new SetupWindow();
+            var win = new SetupWindow(uninstall, dir);
             return app.Run(win);
         }
     }
@@ -41,6 +54,8 @@ namespace VioSetup
         string installDir;
         readonly bool isUpdate;
         bool repair;
+        readonly bool uninstallOnly;
+        bool removing;
         Grid currentPage;
         bool installing;
         double shownProgress;
@@ -53,9 +68,10 @@ namespace VioSetup
 
         readonly bool light = LightTheme();
 
-        public SetupWindow()
+        public SetupWindow(bool uninstall, string uninstallDir)
         {
-            Title = L.S("window");
+            uninstallOnly = uninstall;
+            Title = L.S(uninstall ? "uninstall.window" : "window");
             Width = 860;
             Height = 548;
             WindowStyle = WindowStyle.None;
@@ -77,6 +93,7 @@ namespace VioSetup
             isUpdate = existing != null;
             installDir = !string.IsNullOrEmpty(testDir) ? testDir : existing ?? System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Vio");
+            if (uninstall && !string.IsNullOrEmpty(uninstallDir)) installDir = uninstallDir;
 
             var orb = new BitmapImage();
             using (var s = Res("orb.png"))
@@ -95,6 +112,12 @@ namespace VioSetup
 
             Wire();
             currentPage = El<Grid>("PageWelcome");
+            if (uninstallOnly)
+            {
+                currentPage.Visibility = Visibility.Collapsed;
+                currentPage = El<Grid>("PageUninstall");
+                currentPage.Visibility = Visibility.Visible;
+            }
             Loaded += delegate
             {
                 ClipBody();
@@ -171,8 +194,31 @@ namespace VioSetup
             El<Button>("ErrorCloseBtn").Click += delegate { Close(); };
             El<Button>("InstallBtn").Click += delegate { repair = false; BeginInstall(); };
             El<Button>("RepairBtn").Click += delegate { repair = true; BeginInstall(); };
-            El<Button>("UninstallBtn").Click += delegate { Uninstall(); };
-            El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>("PageWelcome")); };
+            El<Button>("UninstallBtn").Click += delegate { ShowPage(El<Grid>("PageUninstall")); };
+            El<Button>("CancelBtn").Click += delegate
+            {
+                if (uninstallOnly) Close();
+                else ShowPage(El<Grid>("PageWelcome"));
+            };
+            El<Button>("RemoveBtn").Click += delegate
+            {
+                if (El<CheckBox>("KeepData").IsChecked == true) BeginUninstall(true);
+                else ShowPage(El<Grid>("PageConfirm"));
+            };
+            El<Button>("DeleteBtn").Click += delegate { BeginUninstall(false); };
+            El<Button>("BackBtn").Click += delegate { ShowPage(El<Grid>("PageUninstall")); };
+            // The reason is optional: pick one, or click it again to clear.
+            var reasons = El<Panel>("Reasons");
+            foreach (UIElement child in reasons.Children)
+            {
+                var chip = (System.Windows.Controls.Primitives.ToggleButton)child;
+                chip.Checked += delegate
+                {
+                    foreach (System.Windows.Controls.Primitives.ToggleButton other in reasons.Children)
+                        if (other != chip) other.IsChecked = false;
+                };
+            }
+            El<Button>("RetryBtn").Click += delegate { Restore(); ShowPage(El<Grid>(removing ? "PageUninstall" : "PageWelcome")); };
             El<Button>("LaunchBtn").Click += delegate { Launch(); Close(); };
             El<Button>("OptionsBtn").Click += delegate { ToggleOptions(); };
             El<Button>("ChangeDir").Click += delegate { PickDir(); };
@@ -220,6 +266,23 @@ namespace VioSetup
             Say("ErrorTitle", "error.title");
             Label("RetryBtn", "error.retry");
             Label("ErrorCloseBtn", "close");
+            Say("UninstallTitle", "uninstall.title");
+            Label("KeepData", "uninstall.keep");
+            Say("KeepNote", "uninstall.keepNote");
+            Say("WhyLabel", "uninstall.why");
+            Label("WhyMissing", "why.missing");
+            Label("WhySites", "why.sites");
+            Label("WhySlow", "why.slow");
+            Label("WhyOther", "why.other");
+            Label("WhyTest", "why.test");
+            Say("LocalNote", "uninstall.local");
+            Say("UninstallRunningNote", "running");
+            Label("RemoveBtn", "uninstall.button");
+            Label("CancelBtn", "uninstall.cancel");
+            Say("ConfirmTitle", "confirm.title");
+            Say("ConfirmText", "confirm.text");
+            Label("DeleteBtn", "confirm.delete");
+            Label("BackBtn", "confirm.back");
         }
 
         static bool LightTheme()
@@ -310,15 +373,113 @@ namespace VioSetup
             return "?";
         }
 
-        void Uninstall()
+        // ── uninstall ────────────────────────────────────────────
+
+        void BeginUninstall(bool keepData)
+        {
+            // Deleting the profile is only safe when no Vio at all is using it.
+            if (VioRunning(!keepData))
+            {
+                ShowPage(El<Grid>("PageUninstall"));
+                var note = El<FrameworkElement>("UninstallRunningNote");
+                note.Visibility = Visibility.Visible;
+                Shake(note);
+                return;
+            }
+            El<FrameworkElement>("UninstallRunningNote").Visibility = Visibility.Collapsed;
+            SaveReason();
+
+            removing = true;
+            installing = true;
+            El<Button>("XBtn").IsEnabled = false;
+            El<TextBlock>("ProgressTitle").Text = L.S("progress.uninstall");
+            El<TextBlock>("StatusText").Text = L.S("progress.removing");
+            StartProgress();
+
+            var dir = installDir;
+            var thread = new Thread(() => RunUninstall(dir, keepData)) { IsBackground = true };
+            thread.Start();
+        }
+
+        // Written only to a local file, never sent anywhere.
+        void SaveReason()
         {
             try
             {
-                var exe = System.IO.Path.Combine(installDir, "Uninstall Vio.exe");
-                Process.Start(new ProcessStartInfo(exe, "/currentuser") { UseShellExecute = false });
-                Close();
+                foreach (System.Windows.Controls.Primitives.ToggleButton chip in El<Panel>("Reasons").Children)
+                {
+                    if (chip.IsChecked != true) continue;
+                    var folder = System.IO.Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vio-feedback");
+                    Directory.CreateDirectory(folder);
+                    File.AppendAllText(System.IO.Path.Combine(folder, "uninstall.txt"),
+                        DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + Config.Version + "\t" + chip.Content + Environment.NewLine);
+                }
             }
-            catch { Fail(L.S("error.files")); }
+            catch { }
+        }
+
+        void RunUninstall(string dir, bool keepData)
+        {
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vio-remove-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var source = System.IO.Path.Combine(dir, "Uninstall Vio.exe");
+                if (!File.Exists(source)) throw new Exception(L.S("error.uninstall"));
+                // Run a copy so the install folder can be removed; "_?=" makes NSIS wait.
+                Directory.CreateDirectory(tempDir);
+                var copy = System.IO.Path.Combine(tempDir, "un.exe");
+                File.Copy(source, copy);
+                var psi = new ProcessStartInfo(copy, "/S /currentuser _?=" + dir) { UseShellExecute = false };
+                var started = DateTime.UtcNow;
+                using (var proc = Process.Start(psi))
+                {
+                    while (!proc.WaitForExit(200))
+                        SetTarget(90 * (1 - Math.Exp(-(DateTime.UtcNow - started).TotalSeconds / 5.0)));
+                    if (proc.ExitCode != 0) throw new Exception(L.S("error.uninstall"));
+                }
+                if (File.Exists(System.IO.Path.Combine(dir, "Vio.exe"))) throw new Exception(L.S("error.uninstall"));
+                bool dataGone = keepData || DeleteUserData();
+                SetTarget(100);
+                Dispatcher.BeginInvoke(new Action(() => FinishUninstall(keepData, dataGone)));
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message;
+                Dispatcher.BeginInvoke(new Action(() => Fail(msg)));
+            }
+            finally
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+
+        static bool DeleteUserData()
+        {
+            try
+            {
+                var data = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "moja-przegladarka");
+                if (Directory.Exists(data)) Directory.Delete(data, true);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        void FinishUninstall(bool keptData, bool dataGone)
+        {
+            StopTimers();
+            El<TextBlock>("DoneTitle").Text = L.S("removed.title");
+            El<TextBlock>("DoneText").Text = L.S(keptData ? "removed.kept" : dataGone ? "removed.deleted" : "removed.partial");
+            El<FrameworkElement>("CheckArt").Visibility = Visibility.Collapsed;
+            El<FrameworkElement>("LaunchBtn").Visibility = Visibility.Collapsed;
+            if (progressTimer != null) progressTimer.Stop();
+            ShowPage(El<Grid>("PageDone"));
+            // The planet goes out.
+            Fade(El<Grid>("Planet"), 0.12, 1400);
+            Fade(El<Grid>("GlowHost"), 0, 1400);
+            Fade(El<Canvas>("DotLayer"), 0, 900);
+            Fade(El<Ellipse>("Ring"), 0.25, 1400);
         }
 
         // ── ambient animation ────────────────────────────────────
@@ -573,7 +734,7 @@ namespace VioSetup
         }
 
         // Only a Vio running from the target folder locks files we are about to overwrite.
-        bool VioRunning()
+        bool VioRunning(bool anywhere = false)
         {
             var target = System.IO.Path.GetFullPath(installDir).TrimEnd('\\') + "\\";
             bool found = false;
@@ -582,12 +743,40 @@ namespace VioSetup
                 try
                 {
                     var exe = p.MainModule.FileName;
-                    if (exe.StartsWith(target, StringComparison.OrdinalIgnoreCase)) found = true;
+                    if (anywhere || exe.StartsWith(target, StringComparison.OrdinalIgnoreCase)) found = true;
                 }
                 catch { found = true; } // can't inspect it: be safe
                 finally { p.Dispose(); }
             }
             return found;
+        }
+
+        void Shake(FrameworkElement element)
+        {
+            if (!motion) return;
+            var shake = new TranslateTransform();
+            element.RenderTransform = shake;
+            var anim = new DoubleAnimationUsingKeyFrames { Duration = Ms(360) };
+            foreach (var v in new double[] { 0, -6, 6, -4, 4, 0 })
+                anim.KeyFrames.Add(new EasingDoubleKeyFrame(v));
+            shake.BeginAnimation(TranslateTransform.XProperty, anim);
+        }
+
+        // Smooth bar towards targetProgress; the planet's glow follows while installing.
+        void StartProgress()
+        {
+            shownProgress = 0;
+            targetProgress = 0;
+            UpdateBar();
+            ShowPage(El<Grid>("PageProgress"));
+            progressTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
+            progressTimer.Tick += delegate
+            {
+                shownProgress += (targetProgress - shownProgress) * 0.08;
+                UpdateBar();
+                if (!removing) SetGlow(shownProgress / 100);
+            };
+            progressTimer.Start();
         }
 
         void BeginInstall()
@@ -596,15 +785,7 @@ namespace VioSetup
             if (VioRunning())
             {
                 note.Visibility = Visibility.Visible;
-                if (motion)
-                {
-                    var shake = new TranslateTransform();
-                    note.RenderTransform = shake;
-                    var anim = new DoubleAnimationUsingKeyFrames { Duration = Ms(360) };
-                    foreach (var v in new double[] { 0, -6, 6, -4, 4, 0 })
-                        anim.KeyFrames.Add(new EasingDoubleKeyFrame(v));
-                    shake.BeginAnimation(TranslateTransform.XProperty, anim);
-                }
+                Shake(note);
                 return;
             }
             note.Visibility = Visibility.Collapsed;
@@ -613,19 +794,8 @@ namespace VioSetup
             El<Button>("XBtn").IsEnabled = false;
             El<TextBlock>("ProgressTitle").Text = L.S(repair ? "progress.repair" : isUpdate ? "progress.update" : "progress.install");
             El<TextBlock>("StatusText").Text = L.S("progress.prepare");
-            shownProgress = 0;
-            targetProgress = 0;
-            UpdateBar();
-            ShowPage(El<Grid>("PageProgress"));
-
-            progressTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-            progressTimer.Tick += delegate
-            {
-                shownProgress += (targetProgress - shownProgress) * 0.08;
-                UpdateBar();
-                SetGlow(shownProgress / 100);
-            };
-            progressTimer.Start();
+            removing = false;
+            StartProgress();
 
             tipIndex = 0;
             tipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.6) };

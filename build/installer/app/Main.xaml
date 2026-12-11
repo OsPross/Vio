@@ -130,6 +130,29 @@
       </Setter>
     </Style>
 
+    <Style x:Key="Chip" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource SoftBrush}" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="bg" CornerRadius="14" Padding="12,5" BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource HoverBrush}">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="bg" Property="BorderBrush" Value="#7C3AED" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="TitleBtn" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource TitleBtnBrush}" />
       <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
@@ -343,6 +366,39 @@
               <Button x:Name="RepairBtn" Style="{StaticResource Ghost}" Visibility="Collapsed" Margin="8,0,0,0" />
               <Button x:Name="UninstallBtn" Style="{StaticResource Ghost}" Visibility="Collapsed" />
               <Button x:Name="OptionsBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="PageUninstall" Visibility="Collapsed">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="UninstallTitle" Style="{StaticResource Title}" FontSize="26" />
+            <CheckBox x:Name="KeepData" IsChecked="True" Margin="0,18,0,0" />
+            <TextBlock x:Name="KeepNote" Style="{StaticResource Body}" FontSize="12.5" LineHeight="18" Margin="48,4,0,0" />
+            <TextBlock x:Name="WhyLabel" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,20,0,10" />
+            <WrapPanel x:Name="Reasons">
+              <ToggleButton x:Name="WhyMissing" Style="{StaticResource Chip}" />
+              <ToggleButton x:Name="WhySites" Style="{StaticResource Chip}" />
+              <ToggleButton x:Name="WhySlow" Style="{StaticResource Chip}" />
+              <ToggleButton x:Name="WhyOther" Style="{StaticResource Chip}" />
+              <ToggleButton x:Name="WhyTest" Style="{StaticResource Chip}" />
+            </WrapPanel>
+            <TextBlock x:Name="LocalNote" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" />
+            <TextBlock x:Name="UninstallRunningNote" Visibility="Collapsed" Margin="0,10,0,0" Foreground="{DynamicResource WarnBrush}" FontSize="13" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+              <Button x:Name="RemoveBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="CancelBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <Grid x:Name="PageConfirm" Visibility="Collapsed">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="ConfirmTitle" Style="{StaticResource Title}" FontSize="26" />
+            <TextBlock x:Name="ConfirmText" Style="{StaticResource Body}" Margin="0,10,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
+              <Button x:Name="DeleteBtn" Style="{StaticResource Primary}" />
+              <Button x:Name="BackBtn" Style="{StaticResource Ghost}" Margin="8,0,0,0" />
             </StackPanel>
           </StackPanel>
         </Grid>

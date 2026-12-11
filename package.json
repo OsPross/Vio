@@ -70,6 +70,7 @@
   "build": {
     "appId": "local.djxxr.przegladarka",
     "productName": "Vio",
+    "afterPack": "scripts/after-pack-uninstaller.cjs",
     "directories": {
       "output": "release"
     },

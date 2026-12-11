@@ -7,6 +7,25 @@
 !define MUI_UNWELCOMEPAGE_TITLE "Odinstalowanie Vio"
 !define MUI_UNWELCOMEPAGE_TEXT "Vio zostanie usunięte z tego komputera.$\r$\n$\r$\nTwoje zakładki, hasła i ustawienia zostają na dysku, więc po ponownej instalacji wszystko wróci."
 
+; Settings → Apps and the Start menu run the uninstaller without /S: show Vio's own window.
+; It runs from %TEMP% and then calls this uninstaller again with /S. If anything fails,
+; the standard uninstaller pages below still work.
+!macro customUnInit
+  ${IfNot} ${Silent}
+    ${If} ${FileExists} "$INSTDIR\vio-uninstall.exe"
+      ClearErrors
+      CopyFiles /SILENT "$INSTDIR\vio-uninstall.exe" "$TEMP\vio-uninstall.exe"
+      ${IfNot} ${Errors}
+        SetOutPath $TEMP
+        Exec '"$TEMP\vio-uninstall.exe" /uninstall "/dir=$INSTDIR"'
+        ${IfNot} ${Errors}
+          Quit
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 ; electron-builder shows no welcome page by default: add one (skipped on silent auto-updates).
 !macro customWelcomePage
   !insertmacro skipPageIfUpdated
