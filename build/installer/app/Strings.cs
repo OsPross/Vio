@@ -26,6 +26,7 @@ namespace VioSetup
             { "options.change", new[] { "Zmień", "Change" } },
             { "options.shortcut", new[] { "Skrót na pulpicie", "Desktop shortcut" } },
             { "options.launch", new[] { "Uruchom Vio po instalacji", "Open Vio after installing" } },
+            { "options.default", new[] { "Ustaw jako domyślną przeglądarkę", "Make Vio my default browser" } },
             { "options.show", new[] { "Opcje instalacji", "Install options" } },
             { "options.hide", new[] { "Ukryj opcje", "Hide options" } },
             { "options.pick", new[] { "Wybierz folder, w którym ma się znaleźć Vio", "Choose where Vio should go" } },

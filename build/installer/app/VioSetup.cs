@@ -254,6 +254,7 @@ namespace VioSetup
             Label("ChangeDir", "options.change");
             Label("DesktopShortcut", "options.shortcut");
             Label("LaunchAfter", "options.launch");
+            Label("DefaultBrowser", "options.default");
             Say("RunningNote", "running");
             Label("InstallBtn", "install");
             Label("OptionsBtn", "options.show");
@@ -960,15 +961,24 @@ namespace VioSetup
                     // Still show the done screen briefly, then hand over to the browser.
                     ShowDone();
                     var go = new DispatcherTimer { Interval = TimeSpan.FromSeconds(motion ? 2.2 : 0.8) };
-                    go.Tick += delegate { go.Stop(); Launch(); Close(); };
+                    go.Tick += delegate { go.Stop(); Launch(); OfferDefaultBrowser(); Close(); };
                     go.Start();
                     El<Button>("LaunchBtn").Content = L.S("done.launching");
                     El<Button>("LaunchBtn").IsEnabled = false;
                     return;
                 }
                 ShowDone();
+                OfferDefaultBrowser();
             };
             wait.Start();
+        }
+
+        // Windows only lets the user choose: open the Default apps page, change nothing ourselves.
+        void OfferDefaultBrowser()
+        {
+            if (isUpdate || El<CheckBox>("DefaultBrowser").IsChecked != true) return;
+            try { Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true }); }
+            catch { }
         }
 
         void ShowDone()
