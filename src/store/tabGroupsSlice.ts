@@ -4,7 +4,7 @@ import type { Tab } from './types';
 import { uid } from './uid';
 
 /** Small, calm palette — each maps to a `--group-<color>` token in :root. */
-export const TAB_GROUP_COLORS = ['grey', 'blue', 'green', 'yellow', 'red', 'purple'] as const;
+export const TAB_GROUP_COLORS = ['blue', 'green', 'yellow', 'red', 'purple', 'grey'] as const;
 export type TabGroupColor = (typeof TAB_GROUP_COLORS)[number];
 
 export type TabGroup = {

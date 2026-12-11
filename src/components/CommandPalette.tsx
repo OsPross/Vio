@@ -174,8 +174,11 @@ export function CommandPalette({ open, onClose, onNavigate, onSwitchTab, onRunBa
 
     if (mode === 'all' || mode === 'commands') {
       for (const cmd of cmds) {
-        const hay = `${getCommandTitle(cmd)} ${(cmd.keywords || []).join(' ')}`;
-        const score = query ? fuzzyScore(query, hay) : recent.includes(cmd.id) ? 100 - recent.indexOf(cmd.id) : mode === 'commands' ? 1 : -1;
+        // Title first; keywords only help find it (small penalty so exact titles win).
+        const kw = (cmd.keywords || []).join(' ');
+        const byTitle = query ? fuzzyScore(query, getCommandTitle(cmd)) : -1;
+        const byKw = query && kw ? fuzzyScore(query, kw) - 60 : -1;
+        const score = query ? Math.max(byTitle, byKw >= 0 ? byKw : -1) : recent.includes(cmd.id) ? 100 - recent.indexOf(cmd.id) : mode === 'commands' ? 1 : -1;
         if (score >= 0) byKind.command.push({ kind: 'command', cmd, score });
       }
     }

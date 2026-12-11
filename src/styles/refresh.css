@@ -591,10 +591,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  align-self: center;
+  align-self: flex-end;
   max-width: 140px;
   height: 20px;
-  margin: 0 2px 0 6px;
+  margin: 0 2px 5px 6px;
   padding: 0 8px;
   border-radius: 6px;
   font-size: var(--text-xs);
