@@ -64,6 +64,7 @@ import { createSettingsSlice } from './settingsSlice';
 import type { StoreState } from './storeState';
 import { isBookmarkableUrl, isOnionUrl, isPrivateTab, isTorTab, sortTabsPinnedFirst } from './tabHelpers';
 import { createTabsSlice } from './tabsSlice';
+import { createTabGroupsSlice } from './tabGroupsSlice';
 import { createUiSlice } from './uiSlice';
 import type { Settings } from './types';
 
@@ -131,6 +132,7 @@ export const useStore = create<StoreState>()(
   persist(
     (...a) => ({
       ...createTabsSlice(...a),
+      ...createTabGroupsSlice(...a),
       ...createSessionSlice(...a),
       ...createSettingsSlice(...a),
       ...createUiSlice(...a),
@@ -203,6 +205,8 @@ export const useStore = create<StoreState>()(
 );
 
 export type { StoreState };
+export type { TabGroup, TabGroupColor } from './tabGroupsSlice';
+export { TAB_GROUP_COLORS } from './tabGroupsSlice';
 
 // Re-export public API (same surface as former src/store.ts)
 export type {

@@ -1,16 +1,25 @@
-import { type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { Globe, Moon, Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
-import { PerfGate } from '../../components/PerfGate';
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useT } from '../../i18n';
-import { formatUrlPlain } from '../../lib/url-display';
 import { sleepTabNow } from '../../lib/tabDiscard';
-import { isInternalPageUrl, titleForInternalUrl } from '../../lib/tabNavigate';
-import { isPrivateTab, isTorTab, useStore } from '../../store';
+import { BOOKMARKS_BAR_FOLDER_ID, isPrivateTab, isTorTab, useStore } from '../../store';
 import { fitMenu } from '../../lib/fitMenu';
 import { tabTransition, MENU_MOTION } from '../../lib/motionPresets';
+import { pruneTabGroups } from '../../store/tabGroupsSlice';
 import { TabHoverCard, useTabHoverCard } from './TabHoverCard';
+import { TabItem } from './TabItem';
+import { TabGroupChip, TabGroupEditor, type GroupEditorState } from './TabGroupChip';
 
 export type TabMenuState = { x: number; y: number; tabId: string } | null;
 export type NewTabMenuState = { x: number; y: number } | null;
@@ -24,6 +33,8 @@ export type TabStripProps = {
   setTabMenu: Dispatch<SetStateAction<TabMenuState>>;
   setNewTabMenu: Dispatch<SetStateAction<NewTabMenuState>>;
 };
+
+type DragPhase = 'idle' | 'dragging' | 'dropped';
 
 export function TabStrip({
   hotTabs,
@@ -39,7 +50,6 @@ export function TabStrip({
     activeId,
     closedTabs,
     newTab,
-    newTorTab,
     newTabBeside,
     closeTab,
     setActive,
@@ -50,13 +60,13 @@ export function TabStrip({
     closeTabsToRight,
     duplicateTab,
     settings,
+    tabGroups,
   } = useStore(
     useShallow((s) => ({
       tabs: s.tabs,
       activeId: s.activeId,
       closedTabs: s.closedTabs,
       newTab: s.newTab,
-      newTorTab: s.newTorTab,
       newTabBeside: s.newTabBeside,
       closeTab: s.closeTab,
       setActive: s.setActive,
@@ -67,6 +77,7 @@ export function TabStrip({
       closeTabsToRight: s.closeTabsToRight,
       duplicateTab: s.duplicateTab,
       settings: s.settings,
+      tabGroups: s.tabGroups,
     })),
   );
 
@@ -78,7 +89,103 @@ export function TabStrip({
     (typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const tabMotion = tabTransition(Boolean(motionOff));
-  const hoverCard = useTabHoverCard(Boolean(tabMenu || newTabMenu));
+
+  const [dragPhase, setDragPhase] = useState<DragPhase>('idle');
+  const [groupEditor, setGroupEditor] = useState<GroupEditorState>(null);
+  const [menuView, setMenuView] = useState<'main' | 'groups'>('main');
+  const hoverCard = useTabHoverCard(Boolean(tabMenu || newTabMenu || groupEditor || dragPhase !== 'idle'));
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  // Groups without tabs disappear; the active tab never hides inside a collapsed group.
+  useEffect(() => {
+    const st = useStore.getState();
+    const pruned = pruneTabGroups(st.tabGroups, st.tabs);
+    if (pruned !== st.tabGroups) st.setTabGroups(pruned);
+  }, [tabs]);
+  useEffect(() => {
+    const gid = tabs.find((t) => t.id === activeId)?.groupId;
+    const g = gid ? tabGroups.find((x) => x.id === gid) : undefined;
+    if (g?.collapsed) useStore.getState().toggleTabGroupCollapsed(g.id);
+  }, [activeId, tabs, tabGroups]);
+  useEffect(() => {
+    if (!tabMenu) setMenuView('main');
+  }, [tabMenu]);
+
+  const groupById = new Map(tabGroups.map((g) => [g.id, g]));
+  const visibleTabs = tabs.filter((t) => {
+    const g = t.groupId ? groupById.get(t.groupId) : undefined;
+    return !g?.collapsed;
+  });
+
+  const openGroupEditor = (groupId: string, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setGroupEditor({ groupId, x: r.left, y: r.bottom + 4 });
+  };
+
+  const onDragEnd = (ev: DragEndEvent) => {
+    setDragPhase('dropped');
+    // Released over the bookmarks bar: keep the old "drag a tab to bookmark it" gesture.
+    const start = pointerStart.current;
+    if (start) {
+      const x = start.x + ev.delta.x;
+      const y = start.y + ev.delta.y;
+      const hit = document.elementFromPoint(x, y);
+      const tab = tabs.find((t) => t.id === String(ev.active.id));
+      if (hit?.closest('.bookmarks-bar') && tab && /^https?:\/\//i.test(tab.url) && !isTorTab(tab)) {
+        useStore.getState().addBookmark({
+          title: tab.title || tab.url,
+          url: tab.url,
+          folderId: BOOKMARKS_BAR_FOLDER_ID,
+        });
+      } else if (ev.over && ev.over.id !== ev.active.id) {
+        useStore.getState().moveTab(String(ev.active.id), String(ev.over.id));
+      }
+    }
+    pointerStart.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => setDragPhase('idle')));
+  };
+
+  const renderStrip = () => {
+    const out: React.ReactNode[] = [];
+    const seen = new Set<string>();
+    for (const t of tabs) {
+      const g = t.groupId ? groupById.get(t.groupId) : undefined;
+      if (g && !seen.has(g.id)) {
+        seen.add(g.id);
+        out.push(
+          <TabGroupChip
+            key={`group-${g.id}`}
+            group={g}
+            count={tabs.filter((x) => x.groupId === g.id).length}
+            layoutOn={dragPhase === 'idle' && !motionOff}
+            onEdit={openGroupEditor}
+          />,
+        );
+      }
+      if (g?.collapsed) continue;
+      out.push(
+        <TabItem
+          key={t.id}
+          tab={t}
+          active={t.id === activeId}
+          hot={hotTabs[t.id] || 0}
+          motionOff={Boolean(motionOff)}
+          layoutOn={dragPhase === 'idle'}
+          snapX={dragPhase === 'dropped'}
+          tabMotion={tabMotion}
+          groupColor={g?.color}
+          onActivate={setActive}
+          onClose={closeTab}
+          onMenu={(e, id) => setTabMenu({ x: e.clientX, y: e.clientY, tabId: id })}
+          onHoverEnter={hoverCard.enter}
+          onHoverLeave={hoverCard.leave}
+        />,
+      );
+    }
+    return out;
+  };
 
   return (
     <>
@@ -101,7 +208,7 @@ export function TabStrip({
             const tab = st.tabs.find((t) => t.id === st.activeId);
             if (isTorTab(tab)) {
               const part = st.tabs.find((t) => t.mode === 'tor')?.partition;
-              if (part) newTorTab({ url: uri, partition: part });
+              if (part) st.newTorTab({ url: uri, partition: part });
             } else {
               newTab(uri);
             }
@@ -119,121 +226,29 @@ export function TabStrip({
           }
         }}
       >
-        <LayoutGroup id="chrome-tabs">
-          <AnimatePresence initial={false} mode="popLayout">
-            {tabs.map((t) => (
-              <motion.button
-                key={t.id}
-                type="button"
-                layout={!motionOff}
-                draggable={Boolean(t.url && /^https?:\/\//i.test(t.url))}
-                className={`tab ${t.id === activeId ? 'active' : ''} ${t.mode === 'tor' ? 'tor-tab' : ''} ${t.mode === 'private' ? 'private-tab' : ''} ${t.pinned ? 'pinned' : ''} ${t.muted ? 'muted-tab' : ''} ${t.discarded && t.id !== activeId ? 'is-discarded' : ''}`}
-                onClick={() => setActive(t.id)}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === 'mouse') hoverCard.enter(t.id, e.currentTarget);
-                }}
-                onPointerLeave={hoverCard.leave}
-                onPointerDown={hoverCard.leave}
-                onDragStart={(e) => {
-                  hoverCard.leave();
-                  if (!t.url || !/^https?:\/\//i.test(t.url)) return;
-                  const dt = (e as unknown as React.DragEvent).dataTransfer;
-                  if (!dt) return;
-                  dt.setData('text/uri-list', t.url);
-                  dt.setData('text/plain', t.url);
-                  dt.setData('application/x-vio-tab-url', t.url);
-                  dt.effectAllowed = 'copy';
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setTabMenu({ x: e.clientX, y: e.clientY, tabId: t.id });
-                }}
-                onAuxClick={(e) => {
-                  if (e.button === 1) {
-                    e.preventDefault();
-                    closeTab(t.id);
-                  }
-                }}
-                initial={tabMotion.initial}
-                animate={tabMotion.animate}
-                exit={tabMotion.exit}
-                transition={tabMotion.transition}
-                style={{ originX: 0 }}
-                aria-label={
-                  t.discarded && t.id !== activeId
-                    ? tr('tabs.discardedTitle', {
-                        title: t.title || formatUrlPlain(t.url) || tr('tabs.untitled'),
-                      })
-                    : t.mode === 'tor'
-                      ? tr('tabs.torTabTitle')
-                      : t.pinned
-                        ? t.title
-                        : t.url
-                          ? formatUrlPlain(t.url)
-                          : undefined
-                }
-              >
-                <PerfGate id={`Tab:${t.id}`}>
-                  {t.id === activeId && !motionOff && (
-                    <motion.span
-                      className="tab-indicator"
-                      layoutId="tab-active-indicator"
-                      transition={{ type: 'spring', stiffness: 420, damping: 38 }}
-                    />
-                  )}
-                  {t.id === activeId && motionOff && <span className="tab-indicator" />}
-                  {t.mode === 'tor' ? (
-                    <span className="tab-onion" aria-hidden>
-                      ◉
-                    </span>
-                  ) : t.favicon ? (
-                    <img
-                      className="tab-fav"
-                      src={t.favicon}
-                      alt=""
-                      width={14}
-                      height={14}
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <Globe size={12} strokeWidth={1.8} />
-                  )}
-                  <span className="tab-title">
-                    {isInternalPageUrl(t.url)
-                      ? titleForInternalUrl(t.url, isTorTab(t), isPrivateTab(t))
-                      : t.title || tr('tabs.untitled')}
-                  </span>
-                  {!t.pinned && (hotTabs[t.id] || 0) >= 3 && !t.discarded && (
-                    <span className="tab-cpu-hint" title={tr('tabs.highCpuSleep')}>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void sleepTabNow(t.id);
-                        }}
-                      >
-                        <Moon size={11} strokeWidth={1.75} />
-                      </button>
-                    </span>
-                  )}
-                  <span
-                    className="tab-x"
-                    role="button"
-                    tabIndex={-1}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      closeTab(t.id);
-                    }}
-                  >
-                    <X size={12} />
-                  </span>
-                </PerfGate>
-              </motion.button>
-            ))}
-          </AnimatePresence>
-        </LayoutGroup>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={(ev) => {
+            const e = ev.activatorEvent as PointerEvent;
+            pointerStart.current = { x: e.clientX, y: e.clientY };
+            setDragPhase('dragging');
+          }}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            pointerStart.current = null;
+            setDragPhase('dropped');
+            requestAnimationFrame(() => setDragPhase('idle'));
+          }}
+        >
+          <SortableContext items={visibleTabs.map((t) => t.id)} strategy={horizontalListSortingStrategy}>
+            <LayoutGroup id="chrome-tabs">
+              <AnimatePresence initial={false} mode="popLayout">
+                {renderStrip()}
+              </AnimatePresence>
+            </LayoutGroup>
+          </SortableContext>
+        </DndContext>
         <TabHoverCard hover={hoverCard.hover} motionOff={Boolean(motionOff)} />
         <button
           type="button"
@@ -264,6 +279,7 @@ export function TabStrip({
         </button>
       </div>
 
+      <TabGroupEditor state={groupEditor} onClose={() => setGroupEditor(null)} />
       <AnimatePresence>{newTabMenu && (
         <div
           className="tab-ctx-backdrop"
@@ -331,6 +347,47 @@ export function TabStrip({
               const tab = tabs.find((x) => x.id === tabMenu.tabId);
               const tor = isTorTab(tab);
               const priv = isPrivateTab(tab);
+              const st = useStore.getState();
+              if (menuView === 'groups' && tab) {
+                return (
+                  <>
+                    <button type="button" onClick={() => setMenuView('main')}>
+                      {tr('tabs.groupBack')}
+                    </button>
+                    <hr />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const r = { x: tabMenu.x, y: tabMenu.y };
+                        const gid = st.createTabGroup(tab.id);
+                        setTabMenu(null);
+                        if (gid) setGroupEditor({ groupId: gid, ...r });
+                      }}
+                    >
+                      {tr('tabs.groupNew')}
+                    </button>
+                    {tabGroups
+                      .filter((g) => g.id !== tab.groupId)
+                      .map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          className="tab-ctx-group-row"
+                          onClick={() => {
+                            st.addTabToGroup(tab.id, g.id);
+                            setTabMenu(null);
+                          }}
+                        >
+                          <span
+                            className="tab-group-dot"
+                            style={{ '--tab-group-color': `var(--group-${g.color})` } as React.CSSProperties}
+                          />
+                          {g.name.trim() || tr('tabs.groupUnnamed')}
+                        </button>
+                      ))}
+                  </>
+                );
+              }
               return (
                 <>
                   <button
@@ -404,6 +461,33 @@ export function TabStrip({
                   >
                     {tr('tabs.sleepNow')}
                   </button>
+                  <hr />
+                  <button
+                    type="button"
+                    disabled={!tab || Boolean(tab.pinned)}
+                    onClick={() => {
+                      if (!tab) return;
+                      if (!tabGroups.length) {
+                        const r = { x: tabMenu.x, y: tabMenu.y };
+                        const gid = st.createTabGroup(tab.id);
+                        setTabMenu(null);
+                        if (gid) setGroupEditor({ groupId: gid, ...r });
+                      } else setMenuView('groups');
+                    }}
+                  >
+                    {tabGroups.length ? tr('tabs.groupAddTo') : tr('tabs.groupNewWithTab')}
+                  </button>
+                  {tab?.groupId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        st.removeTabFromGroup(tab.id);
+                        setTabMenu(null);
+                      }}
+                    >
+                      {tr('tabs.groupRemoveFrom')}
+                    </button>
+                  )}
                   <hr />
                   <button
                     type="button"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildSessionSnapshot } from '../lib/sessionSnapshot';
-import { isTorTab, useStore, type Tab } from '../store';
+import { isTorTab, TAB_GROUP_COLORS, useStore, type Tab, type TabGroup } from '../store';
 
 type SavedSession = NonNullable<Awaited<ReturnType<NonNullable<Window['shell']>['sessionLoad']>>>;
 
@@ -17,10 +17,23 @@ function tabsFromSaved(saved: SavedSession, opts?: { discardInactive?: boolean }
     title: t.title,
     favicon: t.favicon,
     pinned: Boolean(t.pinned),
+    groupId: t.groupId,
     navHistory: t.navHistory || null,
     mode: 'normal' as const,
     discarded: lazy && t.id !== saved.activeId,
   }));
+}
+
+function restoreGroups(saved: SavedSession) {
+  const groups: TabGroup[] = (saved.groups || [])
+    .filter((g) => g && typeof g.id === 'string')
+    .map((g) => ({
+      id: g.id,
+      name: String(g.name || ''),
+      color: (TAB_GROUP_COLORS as readonly string[]).includes(g.color) ? (g.color as TabGroup['color']) : 'grey',
+      collapsed: Boolean(g.collapsed),
+    }));
+  useStore.getState().setTabGroups(groups);
 }
 
 export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs) {
@@ -32,6 +45,7 @@ export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs
   const crashOfferRef = useRef(false);
 
   const tabs = useStore((s) => s.tabs);
+  const tabGroups = useStore((s) => s.tabGroups);
   const activeId = useStore((s) => s.activeId);
   const closedTabs = useStore((s) => s.closedTabs);
   const sessionReady = useStore((s) => s.sessionReady);
@@ -87,6 +101,7 @@ export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs
         }
 
         if (mode === 'session' && saved?.tabs?.length) {
+          restoreGroups(saved);
           restoreSessionTabs(tabsFromSaved(saved), saved.activeId, saved.closedTabs || []);
           return;
         }
@@ -140,7 +155,7 @@ export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs
       }),
     );
     navHistoryRef.current = navMap;
-    const snap = buildSessionSnapshot(st.tabs, st.activeId, st.closedTabs, navMap);
+    const snap = buildSessionSnapshot(st.tabs, st.activeId, st.closedTabs, navMap, st.tabGroups);
     await window.shell?.sessionSave?.(snap);
   }, [guestWc, windowMode]);
 
@@ -153,6 +168,7 @@ export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs
     // Nie sessionMarkClean — to jest na prawdziwy clean quit; inaczej
     // osłabiamy wykrywanie crashy w tej sesji.
     if (saved?.tabs?.length) {
+      restoreGroups(saved);
       restoreSessionTabs(tabsFromSaved(saved), saved.activeId, saved.closedTabs || []);
     } else {
       setSessionReady(true);
@@ -177,7 +193,7 @@ export function useSessionPersist({ guestWc, windowMode }: UseSessionPersistArgs
       void persistSessionNow();
     }, 1000);
     return () => clearTimeout(t);
-  }, [tabs, activeId, closedTabs, sessionReady, crashOffer, persistSessionNow]);
+  }, [tabs, tabGroups, activeId, closedTabs, sessionReady, crashOffer, persistSessionNow]);
 
   // Flush on page hide / before unload
   useEffect(() => {

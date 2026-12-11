@@ -20,6 +20,8 @@ export type Tab = {
   partition?: string;
   /** Pinned tabs stay left, restore always, narrow chrome */
   pinned?: boolean;
+  /** Tab group (see tabGroupsSlice); saved with the session */
+  groupId?: string;
   /** Site audio muted via webview.setAudioMuted */
   muted?: boolean;
   /** Optional back/forward URL chain for session restore */

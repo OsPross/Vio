@@ -1443,7 +1443,27 @@
     "closeTab": "Zamknij kartę",
     "reopenClosed": "Otwórz ponownie zamkniętą",
     "renderProcessGone": "Proces renderowania strony został zakończony.",
-    "renderProcessReason": "Proces strony: {{reason}}"
+    "renderProcessReason": "Proces strony: {{reason}}",
+    "groupUnnamed": "Grupa bez nazwy",
+    "groupExpand": "Rozwiń grupę",
+    "groupCollapse": "Zwiń grupę",
+    "groupNamePlaceholder": "Nazwa grupy",
+    "groupColor": "Kolor grupy",
+    "groupColors": {
+      "grey": "Szary",
+      "blue": "Niebieski",
+      "green": "Zielony",
+      "yellow": "Żółty",
+      "red": "Czerwony",
+      "purple": "Fioletowy"
+    },
+    "groupUngroup": "Rozgrupuj",
+    "groupClose": "Zamknij grupę",
+    "groupBack": "‹ Wróć",
+    "groupNew": "Nowa grupa",
+    "groupAddTo": "Dodaj do grupy",
+    "groupNewWithTab": "Dodaj do nowej grupy",
+    "groupRemoveFrom": "Usuń z grupy"
   },
   "archive": {
     "title": "Zarchiwizowane karty",

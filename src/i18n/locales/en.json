@@ -1443,7 +1443,27 @@
     "closeTab": "Close tab",
     "reopenClosed": "Reopen closed tab",
     "renderProcessGone": "The page render process was terminated.",
-    "renderProcessReason": "Page process: {{reason}}"
+    "renderProcessReason": "Page process: {{reason}}",
+    "groupUnnamed": "Unnamed group",
+    "groupExpand": "Expand group",
+    "groupCollapse": "Collapse group",
+    "groupNamePlaceholder": "Group name",
+    "groupColor": "Group colour",
+    "groupColors": {
+      "grey": "Grey",
+      "blue": "Blue",
+      "green": "Green",
+      "yellow": "Yellow",
+      "red": "Red",
+      "purple": "Purple"
+    },
+    "groupUngroup": "Ungroup",
+    "groupClose": "Close group",
+    "groupBack": "‹ Back",
+    "groupNew": "New group",
+    "groupAddTo": "Add to group",
+    "groupNewWithTab": "Add to new group",
+    "groupRemoveFrom": "Remove from group"
   },
   "archive": {
     "title": "Archived tabs",

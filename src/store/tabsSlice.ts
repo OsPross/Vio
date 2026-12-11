@@ -199,7 +199,7 @@ export const createTabsSlice: StateCreator<StoreState, [], [], TabsSlice> = (set
       set((s) => {
         const nextPinned = pinned ?? !s.tabs.find((t) => t.id === id)?.pinned;
         const tabs = sortTabsPinnedFirst(
-          s.tabs.map((t) => (t.id === id && t.mode !== 'tor' ? { ...t, pinned: nextPinned } : t)),
+          s.tabs.map((t) => (t.id === id && t.mode !== 'tor' ? { ...t, pinned: nextPinned, groupId: nextPinned ? undefined : t.groupId } : t)),
         );
         return { tabs };
       }),

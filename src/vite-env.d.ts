@@ -561,6 +561,7 @@ declare global {
           title: string;
           favicon?: string;
           pinned?: boolean;
+          groupId?: string;
           index?: number;
           navHistory?: {
             url?: string;
@@ -569,6 +570,7 @@ declare global {
             index?: number;
           } | null;
         }[];
+        groups?: { id: string; name: string; color: string; collapsed?: boolean }[];
         closedTabs: {
           id: string;
           url: string;

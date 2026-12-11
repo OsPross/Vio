@@ -44,6 +44,13 @@
   /* Window tints: Tor = violet, private = cool grey (chrome and frame only). */
   --tint-tor: #8b6cf2;
   --tint-private: #7f8ea3;
+  /* Tab group palette (calm, readable on the dark chrome) */
+  --group-grey: #8a919c;
+  --group-blue: #6f9be8;
+  --group-green: #62b88a;
+  --group-yellow: #d6b25e;
+  --group-red: #e07a72;
+  --group-purple: #a58bea;
   --menu-hover: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: 'Instrument Sans', system-ui, sans-serif;
   color: var(--fg);
@@ -3407,6 +3414,12 @@ html.side-panel-resizing .app {
 
 [data-theme='paper'] {
   --chrome-input: color-mix(in srgb, var(--bg) 70%, #000 6%);
+  --group-grey: #6b7280;
+  --group-blue: #3f6fd1;
+  --group-green: #2f8f5e;
+  --group-yellow: #a87f1f;
+  --group-red: #c4524a;
+  --group-purple: #7c5fd6;
   --menu-bg: rgba(255, 255, 255, 0.86);
   --menu-border: rgba(15, 15, 25, 0.08);
   --menu-shadow: 0 12px 32px -10px rgba(15, 15, 25, 0.16), 0 2px 8px -2px rgba(15, 15, 25, 0.06);

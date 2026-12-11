@@ -149,6 +149,7 @@ function sanitizeTab(tab) {
     pinned: Boolean(tab.pinned),
   };
   if (safeFav) out.favicon = safeFav;
+  if (typeof tab.groupId === 'string' && tab.groupId && !out.pinned) out.groupId = tab.groupId.slice(0, 40);
   if (typeof tab.index === 'number') out.index = tab.index;
   if (tab.navHistory && typeof tab.navHistory === 'object') {
     const nh = tab.navHistory;
@@ -188,6 +189,19 @@ function normalize(raw) {
   const closedTabs = Array.isArray(raw.closedTabs)
     ? raw.closedTabs.map(sanitizeClosed).filter(Boolean).slice(0, MAX_CLOSED)
     : [];
+  const groupColors = ['grey', 'blue', 'green', 'yellow', 'red', 'purple'];
+  const usedGroups = new Set(tabs.map((t) => t.groupId).filter(Boolean));
+  const groups = Array.isArray(raw.groups)
+    ? raw.groups
+        .filter((g) => g && typeof g === 'object' && typeof g.id === 'string' && usedGroups.has(g.id.slice(0, 40)))
+        .map((g) => ({
+          id: g.id.slice(0, 40),
+          name: String(g.name || '').slice(0, 60),
+          color: groupColors.includes(g.color) ? g.color : 'grey',
+          collapsed: Boolean(g.collapsed),
+        }))
+        .slice(0, 50)
+    : [];
   const closedWindows = Array.isArray(raw.closedWindows)
     ? raw.closedWindows
         .map((w) => {
@@ -217,6 +231,7 @@ function normalize(raw) {
     savedAt: Number(raw.savedAt) || Date.now(),
     activeId,
     tabs,
+    groups,
     closedTabs,
     closedWindows,
     window: {
@@ -318,6 +333,7 @@ function saveSnapshot(patch) {
     ...patch,
     dirtyExit: cleanExitMarked ? false : true,
     tabs: Array.isArray(patch.tabs) ? patch.tabs : cur.tabs,
+    groups: Array.isArray(patch.groups) ? patch.groups : cur.groups,
     closedTabs: Array.isArray(patch.closedTabs) ? patch.closedTabs : cur.closedTabs,
     closedWindows: Array.isArray(patch.closedWindows) ? patch.closedWindows : cur.closedWindows,
     window: patch.window ? { ...cur.window, ...patch.window } : cur.window,
