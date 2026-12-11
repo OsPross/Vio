@@ -1527,5 +1527,26 @@
     "mute": "Wycisz kartę",
     "unmute": "Włącz dźwięk karty",
     "goTo": "Przejdź do karty"
+  },
+  "site": {
+    "open": "Informacje o stronie",
+    "secure": "Połączenie z tą stroną jest bezpieczne.",
+    "insecure": "Połączenie nie jest zabezpieczone. Nie wpisuj tu haseł ani danych karty.",
+    "tor": "Strona jest otwarta przez sieć Tor.",
+    "private": "Karta prywatna: zmiany tutaj znikną po jej zamknięciu.",
+    "blocked": "Zablokowane reklamy i trackery",
+    "torNoPermissions": "W Tor strony nie dostają żadnych uprawnień.",
+    "perm": {
+      "camera": "Kamera",
+      "microphone": "Mikrofon",
+      "geolocation": "Lokalizacja",
+      "notifications": "Powiadomienia",
+      "popups": "Wyskakujące okna"
+    },
+    "clear": "Wyczyść dane tej strony",
+    "clearConfirm": "Kliknij jeszcze raz, aby wyczyścić i wylogować",
+    "cleared": "Wyczyszczono dane strony {{host}}",
+    "clearFailed": "Nie udało się wyczyścić danych",
+    "settings": "Ustawienia strony"
   }
 }

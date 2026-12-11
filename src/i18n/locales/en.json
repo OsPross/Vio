@@ -1527,5 +1527,26 @@
     "mute": "Mute tab",
     "unmute": "Unmute tab",
     "goTo": "Go to tab"
+  },
+  "site": {
+    "open": "Site information",
+    "secure": "Your connection to this site is secure.",
+    "insecure": "This connection is not secure. Don't enter passwords or card details here.",
+    "tor": "This page is loaded over the Tor network.",
+    "private": "Private tab: changes made here are forgotten when it closes.",
+    "blocked": "Blocked ads and trackers",
+    "torNoPermissions": "Sites get no permissions in Tor.",
+    "perm": {
+      "camera": "Camera",
+      "microphone": "Microphone",
+      "geolocation": "Location",
+      "notifications": "Notifications",
+      "popups": "Pop-ups"
+    },
+    "clear": "Clear this site's data",
+    "clearConfirm": "Click again to clear and sign out",
+    "cleared": "Cleared data for {{host}}",
+    "clearFailed": "Couldn't clear the data",
+    "settings": "Site settings"
   }
 }

@@ -88,6 +88,34 @@ function revokePermission(origin, permission) {
   return { ok: true };
 }
 
+/**
+ * Decisions for private (non-persistent) sessions live here, in memory only.
+ * @type {WeakMap<import('electron').Session, Map<string, Record<string, 'allow'|'deny'>>>}
+ */
+const ephemeralStores = new WeakMap();
+
+function savedDecision(ses, origin, key) {
+  const own = ses && !ses.isPersistent() ? ephemeralStores.get(ses)?.get(origin)?.[key] : undefined;
+  return own || permissionStore.get(origin)?.[key];
+}
+
+function setSitePermission(ses, origin, key, allow) {
+  const ephemeral = Boolean(ses) && !ses.isPersistent();
+  let store = permissionStore;
+  if (ephemeral) {
+    store = ephemeralStores.get(ses) || new Map();
+    ephemeralStores.set(ses, store);
+  }
+  const cur = store.get(origin) || {};
+  cur[key] = allow ? 'allow' : 'deny';
+  store.set(origin, cur);
+  if (!ephemeral) savePermissions();
+}
+
+function getSitePermissions(ses, origin, keys) {
+  return Object.fromEntries(keys.map((k) => [k, savedDecision(ses, origin, k)]));
+}
+
 function isWebAuthnPermission(perm) {
   return /^publickey-credentials-(get|create)$/i.test(String(perm || ''));
 }
@@ -199,7 +227,7 @@ function attachPermissionHandlers(ses) {
         return;
       }
       const key = mapPermission(permission);
-      const saved = permissionStore.get(origin)?.[key];
+      const saved = savedDecision(ses, origin, key);
       if (saved === 'allow') {
         callback(true);
         return;
@@ -239,7 +267,7 @@ function attachPermissionHandlers(ses) {
       if (isWebAuthnPermission(permission)) return true;
       if (/^picture-in-picture$/i.test(String(permission || ''))) return true;
       const key = mapPermission(permission);
-      const saved = permissionStore.get(origin)?.[key];
+      const saved = savedDecision(ses, origin, key);
       if (saved === 'allow') return true;
       if (saved === 'deny') return false;
       return false;
@@ -422,6 +450,8 @@ module.exports = {
   respondPermission,
   listPermissions,
   revokePermission,
+  getSitePermissions,
+  setSitePermission,
   mapPermission,
   ALLOWED_PARTITIONS,
   TOR_PARTITION_RE,

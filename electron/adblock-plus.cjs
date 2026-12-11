@@ -135,6 +135,8 @@ const attached = new Set();
 const ghosteryOn = new WeakSet();
 /** @type {Map<string, { url: string, host: string, at: number }[]>} */
 const recentBlocked = new Map();
+/** Blocked requests since the tab's last navigation (the list above is capped). */
+const tabBlockedCount = new Map();
 let updateLists = true;
 let lastInitError = null;
 /** @type {Promise<{ ok: boolean, engine?: string, fromCache?: boolean, error?: string }> | null} */
@@ -1257,6 +1259,7 @@ function pushBlocked(tabKey, url) {
   const list = recentBlocked.get(tabKey) || [];
   list.unshift({ url, host, at: Date.now() });
   recentBlocked.set(tabKey, list.slice(0, 80));
+  tabBlockedCount.set(tabKey, (tabBlockedCount.get(tabKey) || 0) + 1);
   bump();
 }
 
@@ -1268,6 +1271,14 @@ function getRecentBlocked(tabKey) {
     for (const row of list) all.push(row);
   }
   return all.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 80);
+}
+
+function getTabBlockedCount(tabKey) {
+  return tabBlockedCount.get(tabKey) || 0;
+}
+
+function resetTabBlockedCount(tabKey) {
+  tabBlockedCount.delete(tabKey);
 }
 
 function clearRecentBlocked(tabKey) {
@@ -1740,6 +1751,8 @@ module.exports = {
   setBlockedListener,
   bump,
   getRecentBlocked,
+  getTabBlockedCount,
+  resetTabBlockedCount,
   clearRecentBlocked,
   clearStats,
   getListsStatus,

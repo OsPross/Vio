@@ -89,6 +89,10 @@ function allowPopupsForOrigin(origin) {
   if (origin) allowedPopupOrigins.add(origin);
 }
 
+function disallowPopupsForOrigin(origin) {
+  allowedPopupOrigins.delete(origin);
+}
+
 function isPopupAllowedForOrigin(origin) {
   return Boolean(origin && allowedPopupOrigins.has(origin));
 }
@@ -630,6 +634,7 @@ module.exports = {
   attachDidCreateWindow,
   attachPopupUrlChrome,
   allowPopupsForOrigin,
+  disallowPopupsForOrigin,
   isPopupAllowedForOrigin,
   looksLikeOauthUrl,
   looksLikePopupFeatures,

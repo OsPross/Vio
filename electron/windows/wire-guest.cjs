@@ -138,6 +138,11 @@ function createWireGuest(deps) {
     } catch {
       /* */
     }
+    // The site panel's "blocked on this page" counter restarts with every navigation.
+    const blockedKey = String(guestWc.id);
+    guestWc.on('did-start-navigation', (details) => {
+      if (details?.isMainFrame && !details.isSameDocument) adblock.resetTabBlockedCount(blockedKey);
+    });
     const torMode = tor.isTorWebContents(guestWc);
     let privateMode = false;
     try {

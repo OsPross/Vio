@@ -277,6 +277,10 @@ contextBridge.exposeInMainWorld('shell', {
     ipcRenderer.on('shell:metrics', handler);
     return () => ipcRenderer.removeListener('shell:metrics', handler);
   },
+  siteInfo: (webContentsId) => ipcRenderer.invoke('shell:site-info', webContentsId),
+  siteSetPermission: (webContentsId, name, allow) =>
+    ipcRenderer.invoke('shell:site-set-permission', webContentsId, name, allow),
+  siteClearData: (webContentsId) => ipcRenderer.invoke('shell:site-clear-data', webContentsId),
   onPermissionAsk: (cb) => {
     const handler = (_e, req) => cb(req);
     ipcRenderer.on('shell:permission-ask', handler);

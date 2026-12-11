@@ -43,6 +43,7 @@ import { useAppMenuActions } from '../../hooks/useAppMenuActions';
 import { useT } from '../../i18n';
 import { formatOmniboxIdleDisplay } from '../../lib/url-display';
 import { LoadingLine } from './LoadingLine';
+import { SiteSecurityIcon } from './SiteSecurityIcon';
 import type { WebviewEl } from '../tabs';
 import { fitMenu } from '../../lib/fitMenu';
 
@@ -238,25 +239,12 @@ export function BrowserChrome({
             go(draft, { typed: true });
           }}
         >
-          {activeIsTor ? (
-            <span className="omnibox-sec tor" title={t('chrome.connectionTor')}>
-              <span aria-hidden style={{ fontSize: 13, lineHeight: 1 }}>
-                ◉
-              </span>
-            </span>
-          ) : /^http:\/\//i.test(active?.url || '') ? (
-            <span className="omnibox-sec warn" title={t('chrome.connectionHttp')}>
-              <TriangleAlert size={16} strokeWidth={1.75} />
-            </span>
-          ) : /^https:\/\//i.test(active?.url || '') ? (
-            <span className="omnibox-sec ok" title={t('chrome.connectionHttps')}>
-              <Lock size={16} strokeWidth={1.75} />
-            </span>
-          ) : (
-            <span className="omnibox-sec" title={t('chrome.connectionHome')}>
-              <Search size={16} strokeWidth={1.6} />
-            </span>
-          )}
+          <SiteSecurityIcon
+            url={isHome || isTorHome || isInternalAbout ? '' : (active?.url ?? '')}
+            webContentsId={guestWc[activeId]}
+            tor={activeIsTor}
+            isPrivate={windowMode === 'private' || active?.mode === 'private'}
+          />
           <OmniboxSuggest
             idleLabel={
               isInternalAbout && active ? formatOmniboxIdleDisplay(active.url) : undefined

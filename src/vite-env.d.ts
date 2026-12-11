@@ -470,6 +470,18 @@ declare global {
       onBrowserNav: (cb: (payload: { dir?: string; source?: string; handled?: boolean }) => void) => () => void;
       onPasswordsLocked: (cb: () => void) => () => void;
       onMetrics: (cb: (payload: Record<string, unknown>) => void) => () => void;
+      siteInfo: (webContentsId: number) => Promise<{
+        origin: string;
+        blocked: number;
+        permissions: Record<string, 'allow' | 'deny' | undefined>;
+        popups: boolean;
+      } | null>;
+      siteSetPermission: (
+        webContentsId: number,
+        name: string,
+        allow: boolean,
+      ) => Promise<{ ok: boolean }>;
+      siteClearData: (webContentsId: number) => Promise<{ ok: boolean }>;
       onPermissionAsk: (cb: (req: Record<string, unknown>) => void) => () => void;
       privacyConfig: (next?: Record<string, unknown>) => Promise<Record<string, unknown>>;
       privacyStatus: () => Promise<Record<string, unknown>>;
