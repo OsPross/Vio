@@ -1515,5 +1515,17 @@
     "back": "Back",
     "next": "Next",
     "done": "Get started"
+  },
+  "media": {
+    "nowPlaying": "Now playing",
+    "play": "Play",
+    "pause": "Pause",
+    "prev": "Previous",
+    "next": "Next",
+    "nextUnavailable": "This page doesn't support skipping ahead",
+    "position": "Playback position",
+    "mute": "Mute tab",
+    "unmute": "Unmute tab",
+    "goTo": "Go to tab"
   }
 }

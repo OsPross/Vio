@@ -199,3 +199,18 @@ export async function sleepTabNow(
   });
   return true;
 }
+
+/** Run a short script in a live tab guest (never wakes discarded tabs: they have no guest). */
+export async function execInTabGuest(
+  tabId: string,
+  code: string,
+  userGesture = false,
+): Promise<unknown> {
+  const el = guests.get(tabId);
+  if (!el) return undefined;
+  try {
+    return await el.executeJavaScript(code, userGesture);
+  } catch {
+    return undefined;
+  }
+}

@@ -1515,5 +1515,17 @@
     "back": "Wstecz",
     "next": "Dalej",
     "done": "Zaczynamy"
+  },
+  "media": {
+    "nowPlaying": "Teraz gra",
+    "play": "Odtwórz",
+    "pause": "Pauza",
+    "prev": "Poprzedni",
+    "next": "Następny",
+    "nextUnavailable": "Ta strona nie pozwala przejść dalej",
+    "position": "Pozycja odtwarzania",
+    "mute": "Wycisz kartę",
+    "unmute": "Włącz dźwięk karty",
+    "goTo": "Przejdź do karty"
   }
 }

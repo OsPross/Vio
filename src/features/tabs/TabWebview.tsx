@@ -5,6 +5,7 @@ import { getWindowPartition } from '../../lib/windowBoot';
 import { pageScrollbarCss } from '../../lib/page-scrollbars';
 import { letterFavicon } from '../../lib/favicon';
 import { registerDiscardGuest, restoreTabScrollY } from '../../lib/tabDiscard';
+import { noteTabMedia } from '../media/mediaPlayers';
 import {
   HOME_URL,
   TOR_HOME_URL,
@@ -658,6 +659,10 @@ function TabWebviewInner({
     el.addEventListener('leave-html-full-screen', onLeaveFs);
     el.addEventListener('wheel', onWheel as EventListener, { passive: false });
     el.addEventListener('page-favicon-updated', onFavicon);
+    const onMediaStart = () => noteTabMedia(tab.id, true);
+    const onMediaPause = () => noteTabMedia(tab.id, false);
+    el.addEventListener('media-started-playing', onMediaStart);
+    el.addEventListener('media-paused', onMediaPause);
     el.addEventListener('ipc-message', onIpc);
 
     // Webview often finishes first navigation before React attaches listeners
@@ -688,6 +693,8 @@ function TabWebviewInner({
       el.removeEventListener('leave-html-full-screen', onLeaveFs);
       el.removeEventListener('wheel', onWheel as EventListener);
       el.removeEventListener('page-favicon-updated', onFavicon);
+      el.removeEventListener('media-started-playing', onMediaStart);
+      el.removeEventListener('media-paused', onMediaPause);
       el.removeEventListener('ipc-message', onIpc);
     };
   }, [

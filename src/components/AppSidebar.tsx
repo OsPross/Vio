@@ -37,6 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { useT } from '../i18n';
+import { MediaMiniPlayer } from '../features/media';
 import {
   HOME_URL,
   TOR_HOME_URL,
@@ -492,6 +493,7 @@ export function AppSidebar({
           <div className="side-rail-sep" aria-hidden />
 
           <div className="side-rail-foot">
+            <MediaMiniPlayer motionOff={motionOff} />
             <button
               type="button"
               className="side-rail-btn"
