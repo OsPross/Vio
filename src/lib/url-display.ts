@@ -350,7 +350,8 @@ export function formatOmniboxIdleDisplay(url: string, opts?: { maxLen?: number }
 export function splitOmniboxIdle(url: string): { host: string; rest: string } | null {
   const trimmed = url.trim();
   if (!/^https?:\/\//i.test(trimmed)) return null;
-  const parts = formatUrlForDisplay(trimmed);
+  // No middle-ellipsis here: the domain stays whole and CSS cuts the tail with "…".
+  const parts = formatUrlForDisplay(trimmed, { maxLen: 400 });
   if (parts.kind !== 'url' || !parts.host || !parts.text.startsWith(parts.host)) return null;
   return { host: parts.host, rest: parts.text.slice(parts.host.length) };
 }

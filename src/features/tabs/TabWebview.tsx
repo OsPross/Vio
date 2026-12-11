@@ -6,6 +6,7 @@ import { pageScrollbarCss } from '../../lib/page-scrollbars';
 import { letterFavicon } from '../../lib/favicon';
 import { registerDiscardGuest, restoreTabScrollY } from '../../lib/tabDiscard';
 import { noteTabMedia } from '../media/mediaPlayers';
+import { noteTabLoading } from '../omnibox/tabLoading';
 import {
   HOME_URL,
   TOR_HOME_URL,
@@ -243,7 +244,10 @@ function TabWebviewInner({
   );
 
   useEffect(() => {
-    return () => registerDiscardGuest(tab.id, null);
+    return () => {
+      registerDiscardGuest(tab.id, null);
+      noteTabLoading(tab.id, false);
+    };
   }, [tab.id]);
   const onNavRef = useRef(onNav);
   const onSaveOfferRef = useRef(onSaveOffer);
@@ -663,6 +667,10 @@ function TabWebviewInner({
     const onMediaPause = () => noteTabMedia(tab.id, false);
     el.addEventListener('media-started-playing', onMediaStart);
     el.addEventListener('media-paused', onMediaPause);
+    const onLoadStart = () => noteTabLoading(tab.id, true);
+    const onLoadStop = () => noteTabLoading(tab.id, false);
+    el.addEventListener('did-start-loading', onLoadStart);
+    el.addEventListener('did-stop-loading', onLoadStop);
     el.addEventListener('ipc-message', onIpc);
 
     // Webview often finishes first navigation before React attaches listeners
@@ -695,6 +703,8 @@ function TabWebviewInner({
       el.removeEventListener('page-favicon-updated', onFavicon);
       el.removeEventListener('media-started-playing', onMediaStart);
       el.removeEventListener('media-paused', onMediaPause);
+      el.removeEventListener('did-start-loading', onLoadStart);
+      el.removeEventListener('did-stop-loading', onLoadStop);
       el.removeEventListener('ipc-message', onIpc);
     };
   }, [

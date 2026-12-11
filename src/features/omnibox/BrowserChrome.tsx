@@ -41,6 +41,8 @@ import type { TorStatusInfo } from '../../components/TorLanding';
 import type { PopupBlocked } from '../../hooks/useIpcEvents';
 import { useAppMenuActions } from '../../hooks/useAppMenuActions';
 import { useT } from '../../i18n';
+import { formatOmniboxIdleDisplay } from '../../lib/url-display';
+import { LoadingLine } from './LoadingLine';
 import type { WebviewEl } from '../tabs';
 import { fitMenu } from '../../lib/fitMenu';
 
@@ -188,6 +190,7 @@ export function BrowserChrome({
   return (
     <>
       <div className={`bar ${settings.uiGlass ? 'glass' : ''} ${activeIsTor ? 'tor-mode' : ''}`}>
+        <LoadingLine key={activeId} tabId={activeId} />
         <div className="bar-nav">
           {!settings.showSidebar && (
             <button
@@ -255,6 +258,9 @@ export function BrowserChrome({
             </span>
           )}
           <OmniboxSuggest
+            idleLabel={
+              isInternalAbout && active ? formatOmniboxIdleDisplay(active.url) : undefined
+            }
             value={draft}
             onChange={setDraft}
             pageUrl={

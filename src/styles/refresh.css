@@ -1350,3 +1350,51 @@ html.tab-dragging iframe {
 [data-reduce-motion='on'] .mp-ctl:active:not(:disabled) {
   transform: none;
 }
+
+/* ── Address bar: URL transition + loading line ── */
+@keyframes vio-url-in {
+  from {
+    opacity: 0.25;
+  }
+}
+#root .omnibox-input-stack input:focus {
+  animation: vio-url-in var(--dur-panel) var(--ease-out);
+}
+#root .omnibox-input-stack .omnibox-idle {
+  animation: vio-url-in var(--dur-panel) var(--ease-out);
+}
+#root .bar {
+  position: relative;
+}
+#root .load-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 5;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+#root .load-line.is-run {
+  transform: scaleX(0.9);
+  transition: transform 12s cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+#root .load-line.is-done {
+  transform: scaleX(1);
+  opacity: 0;
+  transition:
+    transform var(--dur-panel) var(--ease-out),
+    opacity var(--dur-panel) var(--ease-out) var(--dur-panel);
+}
+[data-reduce-motion='on'] #root .omnibox-input-stack :is(input:focus, .omnibox-idle) {
+  animation: none;
+}
+[data-reduce-motion='on'] #root .load-line {
+  transition: none;
+}
+[data-reduce-motion='on'] #root .load-line:is(.is-start, .is-run) {
+  transform: scaleX(1);
+}

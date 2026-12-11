@@ -60,6 +60,8 @@ type Props = {
   /** New-tab page: the page's own search owns suggestions; open ours only after a click or typing here. */
   quietFocus?: boolean;
   placeholder?: string;
+  /** Friendly name of an internal Vio page, shown while the field is not focused. */
+  idleLabel?: string;
   torMode?: boolean;
   inputId?: string;
   bangs: Bang[];
@@ -81,6 +83,7 @@ export function OmniboxSuggest({
   disabledSuggest,
   quietFocus,
   placeholder,
+  idleLabel,
   torMode,
   inputId = 'omnibox-input',
   bangs,
@@ -416,10 +419,13 @@ export function OmniboxSuggest({
   // Readable query / host when blurred; full URL only while the field is focused.
   const inputDisplayValue =
     !focused && isHttpNavigableUrl(value) ? formatOmniboxIdleDisplay(value) : value;
-  const idleSplit = useMemo(
-    () => (!focused && !ghostVisible ? splitOmniboxIdle(value) : null),
-    [focused, ghostVisible, value],
-  );
+  const idleSplit = useMemo(() => {
+    if (focused || ghostVisible) return null;
+    if (!value && idleLabel) return { host: idleLabel, rest: '' };
+    return splitOmniboxIdle(value);
+  }, [focused, ghostVisible, value, idleLabel]);
+  /** First click focuses and selects all; mouseup must not collapse that selection. */
+  const keepSelectionRef = useRef(false);
   const idleRef = useRef<HTMLSpanElement | null>(null);
   useLayoutEffect(() => {
     if (!idleSplit || !idleRef.current || !inputRef.current) return;
@@ -461,7 +467,15 @@ export function OmniboxSuggest({
             setGhostDismissed(true);
             setComposing(false);
           }}
+          onMouseUp={(e) => {
+            if (!keepSelectionRef.current) return;
+            keepSelectionRef.current = false;
+            const el = e.currentTarget;
+            if (el.selectionStart === el.selectionEnd) el.select();
+            e.preventDefault();
+          }}
           onMouseDown={() => {
+            keepSelectionRef.current = !focused;
             pointerFocusRef.current = true;
             if (focused) setOpen(true);
           }}
@@ -490,7 +504,7 @@ export function OmniboxSuggest({
           }}
           onKeyDown={onKeyDown}
           onContextMenu={onContextMenu}
-          placeholder={placeholder}
+          placeholder={idleSplit ? '' : placeholder}
           spellCheck={false}
           autoComplete="off"
           autoCorrect="off"
