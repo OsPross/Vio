@@ -281,6 +281,13 @@ function newsFor(version) {
 
 // ── install / uninstall ───────────────────────────────────────
 
+// Menus pick up the change at once (GNOME, KDE Plasma 5 and 6); missing tools are skipped.
+async function refreshMenus() {
+  await run('update-desktop-database', [path.dirname(DESKTOP_FILE)]);
+  await run('kbuildsycoca6', []);
+  await run('kbuildsycoca5', []);
+}
+
 async function writeDesktopEntries(dir, shortcut, keepShortcut) {
   const appImage = path.join(dir, 'Vio.AppImage');
   const setup = path.join(dir, 'vio-setup.AppImage');
@@ -292,7 +299,8 @@ async function writeDesktopEntries(dir, shortcut, keepShortcut) {
     'GenericName=Web Browser',
     'Comment=Vio web browser',
     `Exec=${quoteExec(appImage)} %U`,
-    'Icon=vio',
+    // Full path: KDE and others do not always look into ~/.local/share/icons/hicolor.
+    `Icon=${path.join(dir, 'vio.png')}`,
     'Terminal=false',
     'StartupWMClass=Vio',
     'Categories=Network;WebBrowser;',
@@ -313,7 +321,7 @@ async function writeDesktopEntries(dir, shortcut, keepShortcut) {
       /* no desktop folder */
     }
   } else if (!keepShortcut) await rm(link);
-  await run('update-desktop-database', [path.dirname(DESKTOP_FILE)]);
+  await refreshMenus();
 }
 
 async function install(opts, send) {
@@ -352,8 +360,10 @@ async function install(opts, send) {
     send({ phase: 'install', p: 92 });
 
     // 4. Menu entry, icon, optional desktop shortcut.
+    const icon = fs.readFileSync(asset('orb.png'));
+    await fsp.writeFile(path.join(dir, 'vio.png'), icon);
     await fsp.mkdir(path.dirname(ICON), { recursive: true });
-    await fsp.writeFile(ICON, fs.readFileSync(asset('orb.png')));
+    await fsp.writeFile(ICON, icon);
     await writeDesktopEntries(dir, opts.shortcut, opts.update);
     await fsp.writeFile(STATE, JSON.stringify({ dir, version }, null, 2));
 
@@ -361,6 +371,7 @@ async function install(opts, send) {
     if (previous && path.resolve(previous.dir) !== dir) {
       await rm(path.join(previous.dir, 'Vio.AppImage'));
       await rm(path.join(previous.dir, 'vio-setup.AppImage'));
+      await rm(path.join(previous.dir, 'vio.png'));
       await fsp.rmdir(previous.dir).catch(() => {});
     }
     // The user switched this on: ask the desktop to use Vio for links.
@@ -393,13 +404,14 @@ async function uninstall({ keepData, reason }) {
   try {
     await rm(path.join(dir, 'Vio.AppImage'));
     await rm(path.join(dir, 'vio-setup.AppImage'));
+    await rm(path.join(dir, 'vio.png'));
     // Only our files: a folder the user picked is removed only when it is empty now.
     await fsp.rmdir(dir).catch(() => {});
     await rm(DESKTOP_FILE);
     await rm(path.join(await desktopDir(), 'vio.desktop'));
     await rm(ICON);
     await rm(STATE);
-    await run('update-desktop-database', [path.dirname(DESKTOP_FILE)]);
+    await refreshMenus();
     if (fs.existsSync(path.join(dir, 'Vio.AppImage'))) return { error: 'error.uninstall' };
   } catch {
     return { error: 'error.uninstall' };
