@@ -1,0 +1,163 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="window">
+      <div class="body" id="body">
+        <div class="aurora a1"></div>
+        <div class="aurora a2"></div>
+        <div class="stars" id="stars"></div>
+
+        <div class="hero">
+          <div class="stage">
+            <div class="glow-host" id="glowHost"><div class="glow" id="glow"></div></div>
+            <div class="ring" id="ring"></div>
+            <div class="planet" id="planet">
+              <img src="assets/orb.png" alt="" draggable="false" />
+              <img class="gray" id="orbGray" src="assets/orb.png" alt="" draggable="false" />
+            </div>
+            <div class="moon-layer" id="moonLayer"><div class="moon" id="moon"></div></div>
+            <div class="flash" id="flash"></div>
+          </div>
+          <div class="brand">
+            <div class="name">Vio</div>
+            <div class="version" id="versionText"></div>
+          </div>
+        </div>
+
+        <div class="pages">
+          <section class="page" id="pageWelcome">
+            <div class="stack">
+              <h1 id="welcomeTitle"></h1>
+              <p class="body-text" id="welcomeText"></p>
+              <ul class="features" id="features">
+                <li id="feature1"></li>
+                <li id="feature2"></li>
+                <li id="feature3"></li>
+              </ul>
+              <p class="body-text small" id="installedNote" hidden></p>
+              <div class="options" id="options" hidden>
+                <div class="label" id="folderLabel"></div>
+                <div class="dir">
+                  <span id="dirText"></span>
+                  <button class="link" id="changeDir"></button>
+                </div>
+                <label class="switch first"><input type="checkbox" id="desktopShortcut" checked tabindex="-1" /><span class="track"></span><span id="desktopShortcutLabel"></span></label>
+                <label class="switch"><input type="checkbox" id="launchAfter" checked tabindex="-1" /><span class="track"></span><span id="launchAfterLabel"></span></label>
+                <label class="switch"><input type="checkbox" id="defaultBrowser" tabindex="-1" /><span class="track"></span><span id="defaultBrowserLabel"></span></label>
+              </div>
+              <p class="warn" id="runningNote" hidden></p>
+              <div class="buttons">
+                <button class="primary" id="installBtn"></button>
+                <button class="ghost" id="repairBtn" hidden></button>
+                <button class="ghost" id="uninstallBtn" hidden></button>
+                <button class="ghost" id="optionsBtn"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="pageNews" hidden>
+            <div class="stack">
+              <h1 class="h2" id="newsTitle"></h1>
+              <ul class="news" id="newsList"></ul>
+              <div class="buttons"><button class="primary" id="nextBtn"></button></div>
+            </div>
+          </section>
+
+          <section class="page" id="pageUninstall" hidden>
+            <div class="stack">
+              <h1 class="h2" id="uninstallTitle"></h1>
+              <label class="switch first"><input type="checkbox" id="keepData" checked tabindex="-1" /><span class="track"></span><span id="keepDataLabel"></span></label>
+              <p class="body-text tiny indent" id="keepNote"></p>
+              <div class="label why" id="whyLabel"></div>
+              <div class="chips" id="reasons">
+                <button class="chip" data-key="why.missing"></button>
+                <button class="chip" data-key="why.sites"></button>
+                <button class="chip" data-key="why.slow"></button>
+                <button class="chip" data-key="why.other"></button>
+                <button class="chip" data-key="why.test"></button>
+              </div>
+              <div class="label micro" id="localNote"></div>
+              <p class="warn" id="uninstallRunningNote" hidden></p>
+              <div class="buttons tight">
+                <button class="primary" id="removeBtn"></button>
+                <button class="ghost" id="cancelBtn"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="pageConfirm" hidden>
+            <div class="stack">
+              <h1 class="h2" id="confirmTitle"></h1>
+              <p class="body-text" id="confirmText"></p>
+              <div class="buttons">
+                <button class="primary" id="deleteBtn"></button>
+                <button class="ghost" id="backBtn"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="pageProgress" hidden>
+            <div class="stack">
+              <h1 class="h2" id="progressTitle"></h1>
+              <div class="percent" id="percentText">0%</div>
+              <div class="track-bar" id="track">
+                <div class="fill" id="fill"><div class="shimmer"></div></div>
+              </div>
+              <p class="body-text status" id="statusText"></p>
+            </div>
+          </section>
+
+          <section class="page" id="pageDone" hidden>
+            <div class="stack">
+              <svg class="check" id="checkArt" viewBox="0 0 80 80" width="80" height="80">
+                <defs>
+                  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#A78BFA" />
+                    <stop offset="0.55" stop-color="#7C3AED" />
+                    <stop offset="1" stop-color="#6366F1" />
+                  </linearGradient>
+                </defs>
+                <circle cx="40" cy="40" r="36" fill="none" stroke="url(#accent)" stroke-width="3" />
+                <path id="checkMark" d="M 25,41 L 35,51 L 56,30" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <h1 id="doneTitle"></h1>
+              <p class="body-text" id="doneText"></p>
+              <div class="buttons">
+                <button class="primary" id="launchBtn"></button>
+                <button class="ghost" id="closeBtn"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="page" id="pageError" hidden>
+            <div class="stack">
+              <h1 id="errorTitle"></h1>
+              <p class="body-text" id="errorText"></p>
+              <div class="buttons">
+                <button class="primary" id="retryBtn"></button>
+                <button class="ghost" id="errorCloseBtn"></button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="dragbar"></div>
+        <div class="title-buttons">
+          <button class="title-btn" id="minBtn"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 5h10" /></svg></button>
+          <button class="title-btn" id="xBtn"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M0 0l10 10M10 0L0 10" /></svg></button>
+        </div>
+        <div class="edge"></div>
+      </div>
+    </div>
+    <script src="strings.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>

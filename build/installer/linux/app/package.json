@@ -1,0 +1,10 @@
+{
+  "name": "vio-setup",
+  "productName": "Vio Setup",
+  "version": "0.0.0",
+  "description": "Vio installer for Linux",
+  "main": "main.cjs",
+  "author": "djxxr",
+  "license": "UNLICENSED",
+  "private": true
+}

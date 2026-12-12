@@ -46,6 +46,20 @@ npm run electron:build:web
 
 Instalator internetowy pobiera najnowsze wydanie z GitHub Releases (repo ustawione w `WEB_REPO` w `scripts/build-custom-installer.cjs`). Instaluje dopiero wtedy, gdy plik zgadza się z sumą z wydania: `latest.yml` (SHA-512) albo pliku z `sha256` w nazwie. Wydanie musi zawierać `Vio-Setup-<wersja>.exe` i jeden z tych plików. Tryb cichy: `/S`, opcjonalnie `/D=ścieżka` na końcu.
 
+### Własne instalatory (Linux)
+
+Ten sam wygląd i te same ekrany, zbudowane w Electronie (`build/installer/linux/app/`). Instalują AppImage Vio dla bieżącego użytkownika, bez roota: plik do `~/.local/share/vio`, ikonę i wpis w menu aplikacji (z akcją „Odinstaluj Vio”) oraz opcjonalny skrót na pulpicie. Budowanie działa tylko na Linuksie albo w WSL.
+
+```bash
+# Pełny instalator z AppImage Vio w środku → release-linux/Vio-Setup-Linux-<wersja>.AppImage
+npm run electron:build:linux:installer
+
+# Instalator internetowy → release-linux/Vio-Setup-Web-Linux.AppImage
+npm run electron:build:linux:web
+```
+
+Wersja internetowa sprawdza plik według `latest-linux.yml` (SHA-512) albo pliku z `sha256` w nazwie. Wydanie musi zawierać `Vio-<wersja>.AppImage`. Linia poleceń: `--silent` (nigdy nie uruchamia Vio), `--dir=ścieżka`, `--uninstall`.
+
 Wydanie z `latest.yml` (aktualizacje):
 
 ```bash
